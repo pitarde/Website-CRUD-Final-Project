@@ -4,12 +4,12 @@ Start here. This folder (`notes/`) is the project's second brain: links, require
 
 ## Links
 
-| What | Link |
-|---|---|
+| What                                                           | Link                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Documentation template (example from another group, read-only) | https://docs.google.com/document/d/12PUDnGIfSi5Jx3VQBAXaGJo3Wu3N0Es94MEBBn750vw/edit |
-| **Final documentation (we edit this one in place)** | https://docs.google.com/document/d/1YNug_DiyqDR6LXZYb5krGsk2lctQyKlXJAbbAgK2pQA/edit |
-| GitHub repository | https://github.com/pitarde/Website-CRUD-Final-Project |
-| Local folder | `C:\Users\pitar\Documents\Final-Project-CRUD-Website` |
+| **Final documentation (we edit this one in place)**            | https://docs.google.com/document/d/1YNug_DiyqDR6LXZYb5krGsk2lctQyKlXJAbbAgK2pQA/edit |
+| GitHub repository                                              | https://github.com/pitarde/Website-CRUD-Final-Project                                |
+| Local folder                                                   | `C:\Users\pitar\Documents\Final-Project-CRUD-Website`                                |
 
 ## Branches
 
