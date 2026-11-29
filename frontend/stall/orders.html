@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orders · Quickie Stall</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/quickie-logo-mark.svg">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/stall.css">
+  <link rel="stylesheet" href="../css/stall-orders.css">
+</head>
+<body data-role="stall" data-page="orders" hidden>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="main-content">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="content-wrap" id="main" tabindex="-1">
+        <section class="page-intro">
+          <div>
+            <p class="eyebrow">STALL OPERATIONS</p>
+            <h1>Orders</h1>
+            <p class="intro-copy">Move every order from preparing to pickup.</p>
+          </div>
+          <button class="primary-button" id="scan-any" type="button"><span class="button-icon" aria-hidden="true">⌗</span>Scan buyer QR</button>
+        </section>
+
+        <section class="order-stats" aria-label="Today’s orders">
+          <button class="stat stat-button" type="button" data-jump="active"><span class="stat-label">Needs action</span><strong id="stat-action">–</strong><span class="stat-note">New and preparing</span></button>
+          <button class="stat stat-button" type="button" data-jump="ready"><span class="stat-label">Ready for pickup</span><strong id="stat-ready" class="is-info">–</strong><span class="stat-note">Waiting for buyers</span></button>
+          <button class="stat stat-button" type="button" data-jump="completed"><span class="stat-label">Completed today</span><strong id="stat-completed">–</strong><span class="stat-note" id="stat-sales">&nbsp;</span></button>
+          <button class="stat stat-button" type="button" data-jump="closed"><span class="stat-label">Voided today</span><strong id="stat-voided" class="is-danger">–</strong><span class="stat-note">Past claim deadline</span></button>
+        </section>
+
+        <section class="panel-section" aria-labelledby="queue-title">
+          <div class="section-head">
+            <div>
+              <h2 id="queue-title">Order queue</h2>
+              <p>Search by buyer name, order number, or claim code.</p>
+            </div>
+            <div class="menu-tools">
+              <label class="search-box">
+                <span aria-hidden="true">⌕</span>
+                <span class="visually-hidden">Search orders</span>
+                <input id="order-search" type="search" placeholder="Search buyer or order" autocomplete="off">
+              </label>
+            </div>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Order status">
+            <button class="tab" type="button" role="tab" id="tab-active" aria-controls="order-panel" aria-selected="true" data-view="active">Needs action <span class="count" id="count-active">0</span></button>
+            <button class="tab" type="button" role="tab" id="tab-ready" aria-controls="order-panel" aria-selected="false" tabindex="-1" data-view="ready">Ready for pickup <span class="count" id="count-ready">0</span></button>
+            <button class="tab" type="button" role="tab" id="tab-completed" aria-controls="order-panel" aria-selected="false" tabindex="-1" data-view="completed">Completed <span class="count" id="count-completed">0</span></button>
+            <button class="tab" type="button" role="tab" id="tab-closed" aria-controls="order-panel" aria-selected="false" tabindex="-1" data-view="closed">Void &amp; cancelled <span class="count" id="count-closed">0</span></button>
+          </div>
+
+          <div class="queue-toolbar">
+            <span id="results-label" role="status" aria-live="polite"></span>
+            <span class="live-note"><i aria-hidden="true"></i> <span id="updated-at">Updating…</span></span>
+            <button class="ghost-button small-button" id="refresh" type="button"><span aria-hidden="true">↻</span> Refresh</button>
+          </div>
+
+          <div id="order-panel" role="tabpanel" aria-labelledby="tab-active">
+            <div class="order-list" id="order-list" aria-busy="true">
+              <div class="loading-card short"></div><div class="loading-card short"></div>
+            </div>
+            <div class="empty-state" id="empty-state" hidden>
+              <h3 id="empty-title"></h3>
+              <p id="empty-text"></p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Claim / scan -->
+  <dialog class="modal" id="claim-dialog" aria-labelledby="claim-title">
+    <div class="modal-inner">
+      <button class="modal-close" type="button" data-close aria-label="Close">×</button>
+      <p class="eyebrow" id="claim-eyebrow">CLAIM ORDER</p>
+      <h2 id="claim-title">Scan buyer QR code</h2>
+      <p class="modal-subtitle" id="claim-subtitle">Point the camera at the QR code on the buyer’s phone.</p>
+
+      <div class="claim-order" id="claim-order" hidden></div>
+
+      <div class="claim-step" id="pay-step" hidden>
+        <h3><span class="step-no" aria-hidden="true">1</span> Payment</h3>
+        <div id="pay-box"></div>
+      </div>
+
+      <div class="claim-step" id="verify-step">
+        <h3 id="verify-heading"><span class="step-no" aria-hidden="true">2</span> Confirm it’s the buyer’s order</h3>
+        <div class="scanner-frame" id="scanner-frame">
+          <video id="scanner-video" muted playsinline aria-hidden="true"></video>
+          <div class="scan-corners" aria-hidden="true"></div>
+          <span class="scan-line" aria-hidden="true"></span>
+          <button class="secondary-button camera-start" id="camera-start" type="button">Turn on camera</button>
+        </div>
+        <form class="code-form" id="code-form" novalidate>
+          <label class="form-label" for="claim-code">Or type the claim code under the buyer’s QR</label>
+          <div class="code-row">
+            <input class="form-input code-input" id="claim-code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="e.g. 3F9A1C" aria-describedby="scan-status">
+            <button class="outline-button" type="submit">Check</button>
+          </div>
+        </form>
+        <div class="scan-status" id="scan-status" role="status" aria-live="polite"></div>
+      </div>
+
+      <p class="modal-error" id="claim-error" role="alert"></p>
+      <div class="modal-actions">
+        <button class="ghost-button" type="button" data-close>Cancel</button>
+        <button class="primary-button" type="button" id="complete-button" disabled>Complete order</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Details -->
+  <dialog class="modal" id="details-dialog" aria-labelledby="details-title">
+    <div class="modal-inner">
+      <button class="modal-close" type="button" data-close aria-label="Close">×</button>
+      <p class="eyebrow">ORDER DETAILS</p>
+      <h2 id="details-title"></h2>
+      <div id="details-body"></div>
+      <div class="modal-actions"><button class="primary-button" type="button" data-close>Close</button></div>
+    </div>
+  </dialog>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/catalog.js"></script>
+  <script src="../js/preview-db.js"></script>
+  <script src="../js/stall-store.js"></script>
+  <script src="../js/stall-shell.js"></script>
+  <script src="../js/stall-orders-store.js"></script>
+  <script src="../js/qr-scanner.js"></script>
+  <script src="../js/stall-orders.js"></script>
+</body>
+</html>

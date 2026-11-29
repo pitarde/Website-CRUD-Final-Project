@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Quickie</title>
+  <meta name="description" content="Sign in to Quickie, the campus food ordering system of BatStateU JPLPC Malvar.">
+  <link rel="icon" type="image/svg+xml" href="assets/images/quickie-logo-mark.svg">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/login.css">
+</head>
+<body>
+  <main class="login-shell">
+    <section class="brand-panel" aria-labelledby="brand-heading">
+      <a class="brand-lockup" href="index.html" aria-label="Quickie home">
+        <img src="assets/images/quickie-logo-mark.svg" alt="" width="52" height="52">
+        <span>QUICKIE</span>
+      </a>
+
+      <div class="brand-copy">
+        <p class="eyebrow">BATSTATEU · JPLPC MALVAR</p>
+        <h1 id="brand-heading">Good food,<br><em>less waiting.</em></h1>
+        <p>Order ahead from your campus stalls and pick up when it’s ready.</p>
+      </div>
+
+      <p class="brand-note">
+        <span class="note-icon" aria-hidden="true">⚡</span>
+        <span>Fast campus ordering for students, faculty, and staff.</span>
+      </p>
+    </section>
+
+    <section class="form-panel" aria-labelledby="signin-heading">
+      <div class="form-card">
+        <div class="mobile-brand">
+          <img src="assets/images/quickie-logo-mark.svg" alt="" width="40" height="40">
+          <span>QUICKIE</span>
+        </div>
+
+        <div class="form-heading">
+          <p class="eyebrow">WELCOME BACK</p>
+          <h2 id="signin-heading">Sign in to Quickie</h2>
+          <p class="subheading">Buyers, stall clients, and administrators all sign in here.</p>
+        </div>
+
+        <form id="login-form" novalidate>
+          <div class="field">
+            <label for="username">Username</label>
+            <div class="input-wrap">
+              <span class="input-icon" aria-hidden="true">@</span>
+              <input id="username" name="username" type="text" autocomplete="username"
+                     autocapitalize="none" autocorrect="off" spellcheck="false"
+                     placeholder="Enter your username" required aria-describedby="username-error">
+            </div>
+            <p class="field-error" id="username-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+              <span class="input-icon" aria-hidden="true">●</span>
+              <input id="password" name="password" type="password" autocomplete="current-password"
+                     placeholder="Enter your password" required aria-describedby="password-error password-hint">
+              <button class="password-toggle" type="button" aria-controls="password" aria-pressed="false">Show</button>
+            </div>
+            <p class="field-error" id="password-error"></p>
+            <p class="field-hint" id="password-hint" aria-live="polite"></p>
+          </div>
+
+          <div class="options-row">
+            <label class="check-row">
+              <input type="checkbox" name="remember" id="remember">
+              <span class="checkmark" aria-hidden="true"></span>
+              <span>Keep me signed in</span>
+            </label>
+            <button type="button" class="quiet-link" id="forgot-password">Forgot password?</button>
+          </div>
+
+          <button class="submit-button" type="submit" id="submit-button">
+            <span class="submit-label">Sign in</span>
+            <span class="submit-icon" aria-hidden="true">→</span>
+          </button>
+
+          <div class="form-status" id="form-status" role="status" aria-live="polite"></div>
+        </form>
+
+        <p class="account-help">New to Quickie? <a href="signup.html">Create a buyer account</a></p>
+        <p class="privacy-note"><span aria-hidden="true">🔒</span> Your account information is protected.</p>
+        <p class="preview-note" id="preview-note" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/preview-db.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

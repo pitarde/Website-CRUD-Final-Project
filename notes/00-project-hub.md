@@ -32,9 +32,10 @@ Workflow: work on your own branch, `git pull origin main` into it before startin
 
 ## Notes index
 
-- [01-documentation-requirements.md](01-documentation-requirements.md): format rules and section outline taken from the template
+- [01-documentation-requirements.md](01-documentation-requirements.md): format rules, final paper section status, key paper content and limitations
 - [02-modules-plan.md](02-modules-plan.md): final modules, CRUD matrix, data model, statuses, rules (mirror of the Architecture tab)
 - [03-decisions-log.md](03-decisions-log.md): dated decisions
+- [04-brand-guide.md](04-brand-guide.md): logo files, color palette, usage rules, contrast check
 
 ## Status
 
@@ -46,9 +47,43 @@ Workflow: work on your own branch, `git pull origin main` into it before startin
 | 2026-11-29 | `ken-branch` and `emman-branch` pushed to GitHub, tracking origin | Done |
 | 2026-11-29 | Architecture tab rewritten in English and finalized (9 modules, CRUD matrix, data model, statuses, rules) | Done |
 | 2026-11-29 | Final paper written: Overview, Objectives, Statement of the Problem, System Features, Scope and Limitation | Done, needs group review |
+| 2026-11-29 | README and notes updated to match the final paper and Architecture tab | Done |
+| 2026-11-29 | Logo, logo mark, and theme colors saved in `frontend/` | Done |
+| 2026-11-29 | `CLAUDE.md` added with the Screen layout check | Done |
+| 2026-11-29 | Login page (one page for all roles, auto-redirect by role) and placeholder Admin, Stall, Buyer pages; preview mode with demo accounts | Done, front end |
+| 2026-11-29 | Module 2 front end: Stall Overview, Menu (add, edit, archive, restore, search, filter), Settings, Open/Closed; Orders and Sales report placeholders | Done, preview mode |
+| 2026-11-29 | Module 3 front end (`frontend/buyer/`): browse stalls, stall menu with category chips, multi-stall cart, checkout (pickup time, cash / simulated online), one order per stall with stock reserved; My orders placeholder | Done, preview mode |
+| 2026-11-29 | Module 2 additions for module 3: item category, stall tagline and prep time | Done, preview mode |
+| 2026-11-29 | Module 4 front end (`frontend/buyer/payment.html`): choose Cash upon claiming or simulated online payment for the orders just placed; simulated pay screen; confirmation with a real QR code per order | Done, preview mode |
+| 2026-11-29 | Module 5 front end (`frontend/stall/orders.html`): order queue with tabs, search, Start preparing → Mark ready → Claim (payment check, QR camera scan or claim code, Complete), auto-void countdown with stock returned, details | Done, preview mode |
+| 2026-11-29 | Module 6 front end (`frontend/buyer/orders.html`): active order cards with progress, live updates, QR + claim code, claim countdown, cancel while Ongoing (stock returned), "Pay online instead"; searchable history with details | Done, preview mode |
+| 2026-11-29 | Module 7 front end (`frontend/stall/reports.html`): Today vs. same time yesterday and Last 7 days vs. the 7 before, sales chart, order breakdown, best sellers, CSV export | Done, preview mode |
+| 2026-11-29 | Module 8 front end (`frontend/admin/`): dashboard (today's numbers, 7-day activity, needs attention), Accounts (stall clients and buyers: search, filter, create stall client, edit, reset password, deactivate/reactivate), Settings (grace period 5–120 min) | Done, preview mode |
+| 2026-11-29 | Module 9 front end (`frontend/admin/analytics.html`): Last 7 / 30 days with comparison, sales and order trend charts, stall activity, buyer activity, top stalls and items, CSV export | Done, preview mode |
+| — | Module 8 back end: `admin-accounts` Edge Function, `admin_set_account_active`, `is_active` on `profiles` and `stalls`, admin RLS, `settings` (see `02-modules-plan.md`, Module 8 contract) | Emman |
+| — | Before hosting: add a version tag to script and CSS links (for example `app.js?v=2`) so browsers don't keep old cached files | Ken |
+| — | Module 6 back end: `cancel_order` function; buyer reads own orders with stall prep time (see `02-modules-plan.md`, Module 6 contract) | Emman |
+| — | Test the QR camera scan on a real device (pane blocks cameras; needs `localhost` or an `https://` host) | **Ken to do** |
+| — | Module 5 back end: `set_order_status`, `complete_order`, `void_expired_orders` (scheduled), `ready_at` / `claim_deadline` / `voided_at` columns (see `02-modules-plan.md`, Module 5 contract) | Emman |
+| — | Module 4 back end: `simulate_online_payment` function, buyer can update `payment_mode` on own unpaid Ongoing orders (see `02-modules-plan.md`, Module 4 contract) | Emman |
+| — | Module 3 back end: `place_orders` function, `orders` / `order_items`, new columns (see `02-modules-plan.md`, Module 3 contract) | Emman |
+| 2026-11-29 | Google Doc updated for category, tagline, prep time: Architecture tab (modules, CRUD matrix, data model, a business rule) and paper (a specific objective, System Features) | Done |
+| — | Sign-up page (`frontend/signup.html`; the login page already links to it) | Next |
+| — | Module 2 back end: `stalls`, `food_items` (+ `description`, `updated_at`), `food-images` bucket, RLS (see `02-modules-plan.md`, Module 2 contract) | Emman |
+| — | Back end for login: Supabase project, `profiles` table, username-to-email rule (see `02-modules-plan.md`, Login contract) | Emman |
 | — | Invite Emmanuel as a GitHub collaborator | **User to do** |
-| — | Development, module 1 (Authentication and Account) | Next |
+| — | Pull `main` into `ken-branch` and `emman-branch` before module 1 | **Both to do** |
 | — | Screenshot of Website section | After development |
+
+## Running the front end locally
+
+Serve the `frontend` folder (pages also open from disk, but a server matches production):
+
+```powershell
+python -m http.server 5500 --bind 127.0.0.1 --directory frontend
+```
+
+Then open http://127.0.0.1:5500. While `frontend/js/config.js` has no Supabase URL and key, the site is in **preview mode**: demo usernames `admin`, `stall`, `buyer` (and `inactive` for the deactivated case), password `quickie123`.
 
 ## Open questions
 

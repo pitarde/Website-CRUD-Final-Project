@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">Quickie campus ordering logo</title>
+  <desc id="desc">A coral and navy logo featuring a rounded food tray with a lightning-fast Q mark and the word Quickie.</desc>
+  <defs>
+    <linearGradient id="coral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF7A59"/>
+      <stop offset="1" stop-color="#F25445"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Icon -->
+  <g transform="translate(32 28)">
+    <rect width="304" height="304" rx="84" fill="#102A43"/>
+    <path d="M71 139c0-47 38-85 85-85s85 38 85 85-38 85-85 85c-18 0-35-5-49-15" fill="none" stroke="#FFF8F0" stroke-width="28" stroke-linecap="round"/>
+    <path d="M178 153l43 57" fill="none" stroke="#FFF8F0" stroke-width="28" stroke-linecap="round"/>
+    <path d="M157 78l-38 73h38l-18 54 61-80h-40z" fill="url(#coral)"/>
+    <path d="M52 251h200" stroke="#FFB09A" stroke-width="10" stroke-linecap="round"/>
+    <path d="M72 272h160" stroke="#FFB09A" stroke-width="10" stroke-linecap="round" opacity=".7"/>
+  </g>
+
+  <!-- Wordmark -->
+  <g transform="translate(388 76)">
+    <text x="0" y="132" fill="#102A43" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="132" font-weight="800" letter-spacing="-5">QUICKIE</text>
+    <rect x="5" y="164" width="154" height="9" rx="4.5" fill="#F25445"/>
+    <text x="180" y="177" fill="#486581" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="30" font-weight="700" letter-spacing="4">CAMPUS ORDERING</text>
+  </g>
+</svg>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · Quickie Admin</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/quickie-logo-mark.svg">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/stall.css">
+  <link rel="stylesheet" href="../css/stall-reports.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body data-role="admin" data-page="dashboard" hidden>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main-content">
+      <header class="topbar" id="topbar"></header>
+      <main class="content-wrap" id="main" tabindex="-1">
+        <section class="page-intro">
+          <div>
+            <p class="eyebrow">SYSTEM OVERVIEW</p>
+            <h1 id="greeting">Welcome back</h1>
+            <p class="intro-copy">Here’s what’s happening across Quickie today.</p>
+          </div>
+          <span class="date-label" id="date-label"></span>
+        </section>
+
+        <section class="metric-grid" aria-label="Today at a glance">
+          <a class="metric-card" href="analytics.html"><span class="metric-icon coral" aria-hidden="true">◫</span><span class="metric-label">Orders today</span><strong id="m-orders">–</strong><small id="m-orders-note">&nbsp;</small></a>
+          <a class="metric-card" href="analytics.html"><span class="metric-icon green" aria-hidden="true">₱</span><span class="metric-label">Sales today</span><strong id="m-sales">–</strong><small id="m-sales-note">&nbsp;</small></a>
+          <a class="metric-card" href="accounts.html?role=buyer"><span class="metric-icon blue" aria-hidden="true">♙</span><span class="metric-label">Active buyers</span><strong id="m-buyers">–</strong><small id="m-buyers-note">&nbsp;</small></a>
+          <a class="metric-card" href="accounts.html?role=stall"><span class="metric-icon amber" aria-hidden="true">▣</span><span class="metric-label">Open stalls</span><strong id="m-stalls">–</strong><small id="m-stalls-note">&nbsp;</small></a>
+        </section>
+
+        <div class="report-grid">
+          <section class="report-panel" aria-labelledby="activity-title">
+            <div class="panel-head">
+              <div><h2 id="activity-title">Order activity</h2><p>Orders placed across all stalls · Last 7 days</p></div>
+              <a class="view-menu" href="analytics.html">Analytics <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="chart-wrap">
+              <div class="chart-axis" id="chart-axis" aria-hidden="true"></div>
+              <div class="chart" id="activity-chart"></div>
+            </div>
+            <div class="chart-tip" id="chart-tip" role="tooltip" hidden></div>
+          </section>
+
+          <section class="report-panel" aria-labelledby="attention-title">
+            <div class="panel-head">
+              <div><h2 id="attention-title">Needs attention</h2><p>Things that may need an admin.</p></div>
+              <span class="attention-count" id="attention-count" hidden></span>
+            </div>
+            <ul class="attention-list" id="attention-list"><li class="muted">Checking…</li></ul>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/catalog.js"></script>
+  <script src="../js/preview-db.js"></script>
+  <script src="../js/admin-store.js"></script>
+  <script src="../js/admin-shell.js"></script>
+  <script src="../js/admin-chart.js"></script>
+  <script src="../js/admin-dashboard.js"></script>
+</body>
+</html>

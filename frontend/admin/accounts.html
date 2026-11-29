@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accounts · Quickie Admin</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/quickie-logo-mark.svg">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/stall.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body data-role="admin" data-page="accounts" hidden>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main-content">
+      <header class="topbar" id="topbar"></header>
+      <main class="content-wrap" id="main" tabindex="-1">
+        <section class="page-intro">
+          <div>
+            <p class="eyebrow">ACCOUNT MANAGEMENT</p>
+            <h1>Accounts</h1>
+            <p class="intro-copy">Create Stall Client accounts and manage who can sign in.</p>
+          </div>
+          <button class="primary-button" id="open-create" type="button"><span class="button-icon" aria-hidden="true">＋</span>Create Stall Client</button>
+        </section>
+
+        <div class="tabs" role="tablist" aria-label="Account type">
+          <button class="tab" type="button" role="tab" id="tab-stall" aria-controls="account-panel" aria-selected="true" data-role-tab="stall">Stall Clients <span class="count" id="count-stall">0</span></button>
+          <button class="tab" type="button" role="tab" id="tab-buyer" aria-controls="account-panel" aria-selected="false" tabindex="-1" data-role-tab="buyer">Buyers <span class="count" id="count-buyer">0</span></button>
+        </div>
+
+        <div class="account-tools">
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <span class="visually-hidden">Search accounts</span>
+            <input id="account-search" type="search" placeholder="Search name, username, or stall" autocomplete="off">
+          </label>
+          <label class="visually-hidden" for="status-filter">Filter by status</label>
+          <select class="select-box" id="status-filter">
+            <option value="all">All statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        <div id="account-panel" role="tabpanel" aria-labelledby="tab-stall">
+          <p class="visually-hidden" id="results-status" role="status" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table class="account-table">
+              <caption class="visually-hidden" id="table-caption">Stall Client accounts</caption>
+              <thead><tr><th scope="col">Account</th><th scope="col" id="col-second">Stall</th><th scope="col">Created</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+              <tbody id="account-body"><tr><td colspan="5" class="muted">Loading accounts…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="account-empty" hidden>
+            <h3 id="empty-title"></h3>
+            <p id="empty-text"></p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create Stall Client -->
+  <dialog class="modal" id="create-dialog" aria-labelledby="create-title">
+    <div class="modal-inner">
+      <button class="modal-close" type="button" data-close aria-label="Close">×</button>
+      <p class="eyebrow">NEW ACCOUNT</p>
+      <h2 id="create-title">Create Stall Client</h2>
+      <p class="modal-subtitle">The client uses this account to manage one stall. The stall starts Closed until they open it.</p>
+      <form id="create-form" novalidate>
+        <label class="form-label" for="c-name">Full name
+          <input class="form-input" id="c-name" type="text" maxlength="60" autocomplete="off" aria-describedby="c-name-error">
+        </label>
+        <p class="field-error" id="c-name-error"></p>
+        <label class="form-label" for="c-username">Username
+          <input class="form-input" id="c-username" type="text" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="c-username-help c-username-error">
+        </label>
+        <p class="field-help" id="c-username-help">3 to 20 lowercase letters, numbers, dots, or underscores.</p>
+        <p class="field-error" id="c-username-error"></p>
+        <label class="form-label" for="c-password">Temporary password</label>
+        <div class="code-row">
+          <input class="form-input" id="c-password" type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="c-password-help c-password-error">
+          <button class="outline-button" type="button" id="c-generate">Generate</button>
+        </div>
+        <p class="field-help" id="c-password-help">At least 8 characters. Give it to the client; they can change it later.</p>
+        <p class="field-error" id="c-password-error"></p>
+        <label class="form-label" for="c-stall">Stall name
+          <input class="form-input" id="c-stall" type="text" maxlength="40" autocomplete="off" aria-describedby="c-stall-error">
+        </label>
+        <p class="field-error" id="c-stall-error"></p>
+        <p class="modal-error" id="create-error" role="alert"></p>
+        <div class="modal-actions">
+          <button class="ghost-button" type="button" data-close>Cancel</button>
+          <button class="primary-button" type="submit" id="create-submit">Create account</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Edit account -->
+  <dialog class="modal" id="edit-dialog" aria-labelledby="edit-title">
+    <div class="modal-inner">
+      <button class="modal-close" type="button" data-close aria-label="Close">×</button>
+      <p class="eyebrow" id="edit-eyebrow">EDIT ACCOUNT</p>
+      <h2 id="edit-title">Edit account</h2>
+      <form id="edit-form" novalidate>
+        <label class="form-label" for="e-name">Full name
+          <input class="form-input" id="e-name" type="text" maxlength="60" autocomplete="off" aria-describedby="e-name-error">
+        </label>
+        <p class="field-error" id="e-name-error"></p>
+        <div id="e-stall-wrap">
+          <label class="form-label" for="e-stall">Stall name
+            <input class="form-input" id="e-stall" type="text" maxlength="40" autocomplete="off" aria-describedby="e-stall-error">
+          </label>
+          <p class="field-error" id="e-stall-error"></p>
+        </div>
+        <label class="form-label" for="e-password">New password <span class="optional">(optional)</span></label>
+        <div class="code-row">
+          <input class="form-input" id="e-password" type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="e-password-help e-password-error">
+          <button class="outline-button" type="button" id="e-generate">Generate</button>
+        </div>
+        <p class="field-help" id="e-password-help">Leave empty to keep the current password. Use this when someone forgot theirs.</p>
+        <p class="field-error" id="e-password-error"></p>
+        <p class="modal-error" id="edit-error" role="alert"></p>
+        <div class="modal-actions">
+          <button class="ghost-button" type="button" data-close>Cancel</button>
+          <button class="primary-button" type="submit" id="edit-submit">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Sign-in details to share -->
+  <dialog class="modal" id="creds-dialog" aria-labelledby="creds-title" aria-describedby="creds-text">
+    <div class="modal-inner">
+      <div class="success-mark" aria-hidden="true">✓</div>
+      <h2 id="creds-title">Account ready</h2>
+      <p class="modal-subtitle" id="creds-text">Give these sign-in details to the client. The password won’t be shown again.</p>
+      <dl class="creds">
+        <dt>Username</dt><dd id="creds-username"></dd>
+        <dt>Password</dt><dd id="creds-password"></dd>
+      </dl>
+      <div class="modal-actions">
+        <button class="ghost-button" type="button" id="creds-copy">Copy details</button>
+        <button class="primary-button" type="button" data-close>Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Deactivate -->
+  <dialog class="modal" id="deactivate-dialog" aria-labelledby="deactivate-title" aria-describedby="deactivate-text">
+    <div class="modal-inner">
+      <button class="modal-close" type="button" data-close aria-label="Close">×</button>
+      <h2 id="deactivate-title">Deactivate account?</h2>
+      <p class="modal-subtitle" id="deactivate-text"></p>
+      <p class="modal-error" id="deactivate-error" role="alert"></p>
+      <div class="modal-actions">
+        <button class="ghost-button" type="button" data-close>Keep active</button>
+        <button class="danger-button" type="button" id="deactivate-confirm">Deactivate</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/catalog.js"></script>
+  <script src="../js/preview-db.js"></script>
+  <script src="../js/admin-store.js"></script>
+  <script src="../js/admin-shell.js"></script>
+  <script src="../js/admin-accounts.js"></script>
+</body>
+</html>

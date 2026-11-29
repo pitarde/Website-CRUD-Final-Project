@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order food · Quickie</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/quickie-logo-mark.svg">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/buyer.css">
+</head>
+<body data-role="buyer" data-page="browse" hidden>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="buyer-header" id="buyer-header"></header>
+
+  <main class="buyer-main" id="main" tabindex="-1">
+    <section class="buyer-intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">BATSTATEU · JPLPC MALVAR</p>
+        <h1 id="page-title">What are you craving?</h1>
+        <p class="intro-copy">Order ahead from campus stalls and pick up when your food is ready.</p>
+      </div>
+      <label class="search-box">
+        <span aria-hidden="true">⌕</span>
+        <span class="visually-hidden">Search stalls or food</span>
+        <input id="buyer-search" type="search" placeholder="Search stalls or food" autocomplete="off">
+      </label>
+    </section>
+
+    <section class="stall-section" aria-labelledby="stall-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="stall-heading">Stalls</h2>
+          <p>Choose a stall to see its menu.</p>
+        </div>
+        <span class="stall-count" id="stall-count" aria-live="polite"></span>
+      </div>
+      <div class="stall-grid" id="stall-grid" aria-busy="true">
+        <div class="loading-block"></div><div class="loading-block"></div><div class="loading-block"></div>
+      </div>
+      <div class="empty-state" id="stall-empty" hidden></div>
+    </section>
+
+    <section class="menu-section" id="menu-section" aria-labelledby="menu-title" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" id="menu-eyebrow">MENU</p>
+          <h2 id="menu-title" tabindex="-1">Menu</h2>
+          <p id="menu-subtitle"></p>
+        </div>
+      </div>
+      <div class="closed-banner" id="closed-banner" role="status" hidden></div>
+      <div class="category-chips" id="category-chips" role="group" aria-label="Filter by category"></div>
+      <p class="visually-hidden" id="menu-status" role="status" aria-live="polite"></p>
+      <div class="food-grid" id="food-grid"></div>
+      <div class="empty-state" id="menu-empty" hidden></div>
+    </section>
+  </main>
+
+  <!-- Sticky cart bar for phones -->
+  <button class="cart-bar" id="cart-bar" type="button" hidden>
+    <span class="cart-bar-count" id="cart-bar-count">0 items</span>
+    <span>View cart</span>
+    <strong id="cart-bar-total">₱0.00</strong>
+  </button>
+
+  <!-- Cart drawer -->
+  <dialog class="cart-drawer" id="cart-drawer" aria-labelledby="cart-title">
+    <div class="cart-head">
+      <div><p class="eyebrow">YOUR ORDER</p><h2 id="cart-title">Cart</h2></div>
+      <button class="icon-close" type="button" data-close aria-label="Close cart">×</button>
+    </div>
+    <div class="cart-body" id="cart-body"></div>
+    <div class="cart-footer" id="cart-footer">
+      <div class="subtotal"><span>Total</span><strong id="cart-total">₱0.00</strong></div>
+      <p class="cart-note" id="cart-note"></p>
+      <button class="primary-button wide" id="checkout-button" type="button">Continue to checkout <span aria-hidden="true">→</span></button>
+    </div>
+  </dialog>
+
+  <!-- Checkout -->
+  <dialog class="modal" id="checkout-dialog" aria-labelledby="checkout-title">
+    <form class="modal-inner" id="checkout-form" novalidate>
+      <button class="icon-close modal-x" type="button" data-close aria-label="Close checkout">×</button>
+      <p class="eyebrow">CHECKOUT</p>
+      <h2 id="checkout-title">Complete your order</h2>
+      <p class="modal-subtitle">Review your order and pickup time. You choose how to pay on the next step.</p>
+
+      <div class="checkout-summary" id="checkout-summary"></div>
+
+      <label class="form-label" for="pickup-time">Pickup time <span class="optional">(optional)</span>
+        <input class="form-input" id="pickup-time" type="time" aria-describedby="pickup-help pickup-error">
+      </label>
+      <p class="field-help" id="pickup-help">Leave empty to pick up as soon as it’s ready. You have 30 minutes to claim it.</p>
+      <p class="field-error" id="pickup-error"></p>
+
+      <p class="info-note" id="checkout-note"></p>
+      <p class="modal-error" id="checkout-error" role="alert"></p>
+
+      <div class="modal-actions">
+        <button class="ghost-button" type="button" data-close>Back to cart</button>
+        <button class="primary-button" type="submit" id="place-order">Continue to payment</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/catalog.js"></script>
+  <script src="../js/preview-db.js"></script>
+  <script src="../js/buyer-store.js"></script>
+  <script src="../js/buyer-shell.js"></script>
+  <script src="../js/buyer-ordering.js"></script>
+</body>
+</html>

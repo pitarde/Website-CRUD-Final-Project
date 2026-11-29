@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview · Quickie Stall</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/quickie-logo-mark.svg">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/stall.css">
+</head>
+<body data-role="stall" data-page="overview" hidden>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="main-content">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="content-wrap" id="main" tabindex="-1">
+        <section class="page-intro">
+          <div>
+            <p class="eyebrow">STALL OVERVIEW</p>
+            <h1 id="greeting">Welcome back</h1>
+            <p class="intro-copy">Here’s how <strong data-stall-name>your stall</strong> looks to buyers right now.</p>
+          </div>
+          <a class="primary-button" href="menu.html#add"><span class="button-icon" aria-hidden="true">＋</span>Add food item</a>
+        </section>
+
+        <section data-status-card aria-label="Stall open or closed"></section>
+
+        <section class="stats-grid" aria-label="Menu summary">
+          <a class="stat" href="menu.html"><span class="stat-label">Active items</span><strong id="stat-active">–</strong><span class="stat-note">View menu</span></a>
+          <a class="stat" href="menu.html#filter-low"><span class="stat-label">Low stock</span><strong id="stat-low" class="is-warning">–</strong><span class="stat-note">5 or fewer left</span></a>
+          <a class="stat" href="menu.html#filter-sold-out"><span class="stat-label">Sold out</span><strong id="stat-sold" class="is-danger">–</strong><span class="stat-note">Buyers can’t order</span></a>
+        </section>
+
+        <div class="overview-grid">
+          <section class="card" aria-labelledby="attention-title">
+            <div class="card-head">
+              <h2 id="attention-title">Needs restocking</h2>
+              <a href="menu.html">Open menu</a>
+            </div>
+            <ul class="attention-list" id="attention-list" aria-busy="true">
+              <li><span class="muted">Loading your menu…</span></li>
+            </ul>
+          </section>
+
+          <section class="card" aria-labelledby="shortcuts-title">
+            <div class="card-head"><h2 id="shortcuts-title">Shortcuts</h2></div>
+            <div class="quick-links">
+              <a href="menu.html"><span class="nav-icon" aria-hidden="true">▦</span><span>Manage menu<small>Edit prices, stock, and photos</small></span></a>
+              <a href="orders.html"><span class="nav-icon" aria-hidden="true">◫</span><span>Orders<small>Process buyer orders</small></span></a>
+              <a href="settings.html"><span class="nav-icon" aria-hidden="true">⚙</span><span>Stall settings<small>Change your stall name</small></span></a>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/catalog.js"></script>
+  <script src="../js/preview-db.js"></script>
+  <script src="../js/stall-store.js"></script>
+  <script src="../js/stall-shell.js"></script>
+  <script src="../js/stall-overview.js"></script>
+</body>
+</html>

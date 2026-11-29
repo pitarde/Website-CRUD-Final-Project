@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · Quickie Admin</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/quickie-logo-mark.svg">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/stall.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body data-role="admin" data-page="settings" hidden>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main-content">
+      <header class="topbar" id="topbar"></header>
+      <main class="content-wrap" id="main" tabindex="-1">
+        <section class="page-intro">
+          <div>
+            <p class="eyebrow">SYSTEM SETTINGS</p>
+            <h1>Settings</h1>
+            <p class="intro-copy">Rules that apply to every stall and buyer.</p>
+          </div>
+        </section>
+
+        <section class="card form-card" aria-labelledby="grace-title">
+          <h2 id="grace-title">Order claim grace period</h2>
+          <p class="muted settings-copy">How long a buyer has to claim an order after it is marked Ready for Pickup (or after their chosen pickup time, if that is later). After that, the order is voided automatically and its food goes back on the menu.</p>
+          <form id="grace-form" novalidate>
+            <label class="form-label" for="grace" style="margin-top:16px">Grace period</label>
+            <div class="minutes-row">
+              <button class="ghost-button bordered step-btn" type="button" data-step="-5" aria-label="5 minutes less">−5</button>
+              <input class="form-input minutes-input" id="grace" type="number" inputmode="numeric" min="5" max="120" step="1" aria-describedby="grace-help grace-error">
+              <span class="unit" aria-hidden="true">minutes</span>
+              <button class="ghost-button bordered step-btn" type="button" data-step="5" aria-label="5 minutes more">+5</button>
+            </div>
+            <p class="field-help" id="grace-help">5 to 120 minutes. The default is 30. Changes apply to orders marked ready from now on.</p>
+            <p class="field-error" id="grace-error"></p>
+            <div class="form-actions">
+              <button class="ghost-button" type="button" id="grace-reset">Use default (30)</button>
+              <button class="primary-button" type="submit" id="grace-save" disabled>Save setting</button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/preview-db.js"></script>
+  <script src="../js/admin-store.js"></script>
+  <script src="../js/admin-shell.js"></script>
+  <script src="../js/admin-settings.js"></script>
+</body>
+</html>

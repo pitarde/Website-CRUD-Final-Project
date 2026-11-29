@@ -1,0 +1,37 @@
+:root {
+  /* Brand */
+  --quickie-navy: #102A43;
+  --quickie-coral: #D1382A;        /* buttons, prices, active states (AA on white, page, cream) */
+  --quickie-coral-bright: #F25445; /* original coral: logo and decoration only, never text or text background */
+  --coral-light: #FFB09A;
+  --warm-cream: #FFF8F0;
+
+  /* Interface */
+  --page-background: #F7FAFC;
+  --surface-white: #FFFFFF;
+  --slate-text: #243B53;
+  --muted-text: #587089;
+  --border: #D9E2EC;
+  --soft-navy: #486581;
+
+  /* Status */
+  --success-green: #16855B;
+  --warning-amber: #9A5900;
+  --info-blue: #2563C9;
+  --danger-red: #C0392B;
+}
+
+body {
+  background: var(--page-background);
+  color: var(--slate-text);
+}
+
+.button-primary {
+  background: var(--quickie-coral);
+  color: var(--surface-white);
+}
+
+.button-secondary {
+  background: var(--quickie-navy);
+  color: var(--surface-white);
+}

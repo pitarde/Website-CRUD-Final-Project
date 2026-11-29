@@ -1,6 +1,6 @@
-# Documentation Requirements
+# Documentation Requirements and Final Paper Status
 
-Source: the template doc (Mineros Ultima example). Its last page lists the format rules below; the rest of it is example content from another group and is used only for structure.
+The final paper is the **Documentation** tab of the Google Doc. Format rules come from the last page of the template doc (Mineros Ultima example); the rest of the template is another group's content and was used only for structure.
 
 ## Format rules (from the template)
 
@@ -14,27 +14,44 @@ Source: the template doc (Mineros Ultima example). Its last page lists the forma
 | Alignment | Justified (body) |
 | Submission | 1 printed copy, handed to the instructor on the last day of examination |
 
-All of these are already applied in the final doc.
+All of these are applied in the final doc (checked 2026-11-29: every paragraph is Times New Roman 12, body text justified at 2.0 spacing). The printed page layout has not been checked visually yet.
 
-## Section outline
+## Section status
 
-1. **Title page** (centered, bold, 1.5 spacing)
-   - Project title (all caps)
-   - "A Final Project Presentation to the Subject Teacher of [Subject]"
-   - Batangas State University – The National Engineering University – Malvar Campus
-   - Group member names
-   - DECEMBER 2026
-2. **OVERVIEW**: what the system is, the problem it addresses, intended users (template uses 3 paragraphs)
-3. **OBJECTIVES**: one general objective, then Specific Objectives (bullets)
-4. **STATEMENT OF THE PROBLEM**: General Problem (a question), Specific Problems (bullets)
-5. **SYSTEM FEATURES**: one sub-heading per module, bullets for what it does
-6. **SCOPE AND LIMITATION**: Scope of the Study, Limitations of the Study (template groups these into labeled bullet groups such as Content, Functional, User and Environment)
-7. **SCREENSHOT OF WEBSITE**: screenshots of each page
+| # | Section | Content in the final paper | Status |
+|---|---|---|---|
+| 1 | Title page | QUICKIE title, IT412 Platform Technologies, BatStateU line, Pitarde Ken P. and Quijano Emmanuel E., DECEMBER 2026 | Done |
+| 2 | OVERVIEW | 3 paragraphs: what Quickie is, the problem it replaces, the three user types | Done |
+| 3 | OBJECTIVES | 1 general objective, 7 specific objectives | Done |
+| 4 | STATEMENT OF THE PROBLEM | 1 general problem (question), 6 specific problems | Done |
+| 5 | SYSTEM FEATURES | 9 module headings, each with its features | Done |
+| 6 | SCOPE AND LIMITATION | Scope: Users and Roles, System Functions, Platform and Technology. Limitations: Payment, Functional, Technical | Done |
+| 7 | SCREENSHOT OF WEBSITE | Placeholder | After development |
+
+Group review of sections 2 to 6 is still pending.
+
+## Key content, for quick reference
+
+**General objective:** develop Quickie, a web-based ordering system with CRUD operations that lets buyers at BatStateU JPLPC Malvar order food from the campus stalls in advance, and lets stall clients and the administrator manage menus, orders, and accounts.
+
+**General problem:** how can a web-based ordering system with CRUD operations improve the way buyers order, pay for, and claim food from the stalls of BatStateU JPLPC Malvar?
+
+**Limitations stated in the paper:**
+
+- Online payment is simulated; no real money and no GCash or Maya connection.
+- No refunds for cancelled or voided orders.
+- No delivery; buyers claim orders at the stall.
+- In-app notifications only; no SMS or email.
+- Covers only the food stalls of BatStateU JPLPC Malvar.
+- Needs an internet connection; QR scanning needs a device camera.
+- Browser-based web app, not a native Android or iOS app.
+- Depends on the Supabase cloud service and its usage limits.
+
+If the build changes any of these, update the paper's System Features and Scope and Limitation sections to match.
 
 ## How the final doc is built
 
-- Headings use Heading 1 (major sections, centered) and Heading 2 (sub-sections), both set to Times New Roman 12 bold, so the Docs outline works.
-- Lists are real Google Docs bullets, not typed "•" characters.
+- Headings use Heading 1 (major sections, centered) and Heading 2 (sub-sections), both Times New Roman 12 bold, so the Docs outline works.
+- Lists are real Google Docs bullets, not typed "•" characters; Scope and Limitation use two bullet levels.
 - OVERVIEW and SCREENSHOT OF WEBSITE start on a new page (page break before).
-- Placeholders are written in `[square brackets]`; replace each one, then remove the brackets.
-- No interview data or facts are invented; content comes from the group's actual system.
+- Content comes from the group's own plan (Architecture tab); no facts or data are invented.

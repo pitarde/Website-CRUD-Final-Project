@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment · Quickie</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/quickie-logo-mark.svg">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/buyer.css">
+  <link rel="stylesheet" href="../css/payment.css">
+</head>
+<body data-role="buyer" data-page="payment" hidden>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="buyer-header" id="buyer-header" data-variant="checkout"></header>
+
+  <main class="payment-main" id="main" tabindex="-1">
+    <ol class="progress-steps" aria-label="Checkout progress">
+      <li class="step is-complete"><span aria-hidden="true">✓</span><small>Order<span class="visually-hidden"> (done)</span></small></li>
+      <li class="step-line" aria-hidden="true"></li>
+      <li class="step is-active" id="step-payment" aria-current="step"><span aria-hidden="true">2</span><small>Payment</small></li>
+      <li class="step-line" aria-hidden="true"></li>
+      <li class="step" id="step-confirm"><span aria-hidden="true">3</span><small>Confirmation</small></li>
+    </ol>
+
+    <div class="page-loading" id="page-loading" role="status">Loading your order…</div>
+
+    <section class="error-card" id="page-error" hidden>
+      <h1>We couldn’t open this payment</h1>
+      <p id="page-error-text"></p>
+      <div class="error-actions">
+        <a class="primary-button" href="orders.html">Go to My orders</a>
+        <a class="ghost-button" href="index.html">Browse stalls</a>
+      </div>
+    </section>
+
+    <div id="pay-view" hidden>
+      <section class="page-heading">
+        <p class="eyebrow" id="pay-eyebrow"></p>
+        <h1 tabindex="-1" id="pay-title">Choose how to pay</h1>
+        <p>Pick a payment method, then keep your QR code ready when you claim your food.</p>
+      </section>
+
+      <div class="payment-layout">
+        <section class="payment-card" aria-labelledby="method-title">
+          <div class="card-heading">
+            <div><h2 id="method-title">Payment method</h2><p id="method-help">Select one option.</p></div>
+          </div>
+
+          <fieldset class="payment-options">
+            <legend class="visually-hidden">Payment method</legend>
+            <label class="pay-option">
+              <input type="radio" name="method" value="cash" checked>
+              <span class="radio-mark" aria-hidden="true"></span>
+              <span class="method-icon cash-icon" aria-hidden="true">₱</span>
+              <span class="method-copy"><strong>Cash upon claiming</strong><small>Pay the stall when you pick up your order.</small></span>
+            </label>
+            <label class="pay-option">
+              <input type="radio" name="method" value="online">
+              <span class="radio-mark" aria-hidden="true"></span>
+              <span class="method-icon online-icon" aria-hidden="true">⌁</span>
+              <span class="method-copy"><strong>Online payment (simulated)</strong><small>Pay now through a practice payment screen.</small></span>
+            </label>
+          </fieldset>
+
+          <div class="method-panel" id="cash-panel">
+            <span class="panel-icon" aria-hidden="true">₱</span>
+            <div><h3>Pay when you claim it</h3>
+              <p id="cash-text"></p></div>
+          </div>
+          <div class="method-panel online-panel" id="online-panel" hidden>
+            <span class="panel-icon" aria-hidden="true">⌁</span>
+            <div><h3>Practice payment only</h3>
+              <p>Quickie uses a simulated online payment for this project. No real money moves and no GCash or Maya account is used.</p></div>
+          </div>
+
+          <div class="payment-status" id="payment-status" role="status" aria-live="polite">
+            <span class="status-symbol" aria-hidden="true">!</span>
+            <span><strong id="status-title">Payment status: Unpaid</strong><small id="status-text"></small></span>
+          </div>
+
+          <p class="modal-error" id="pay-error" role="alert"></p>
+          <button class="primary-button wide" id="pay-button" type="button">Confirm</button>
+          <p class="form-note">You can cancel from My orders while an order is still Ongoing.</p>
+        </section>
+
+        <aside class="order-card" aria-labelledby="summary-title">
+          <div class="card-heading">
+            <div><p class="eyebrow">YOUR ORDER</p><h2 id="summary-title">Order summary</h2></div>
+            <span class="badge is-ongoing">Ongoing</span>
+          </div>
+          <div id="summary-orders"></div>
+          <div class="total-row"><span>Total</span><strong id="summary-total"></strong></div>
+          <div class="qr-preview">
+            <span class="qr-lock" aria-hidden="true">▦</span>
+            <strong>Your QR code comes next</strong>
+            <small id="qr-preview-text">It’s unique to this order.</small>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <section class="confirm-view" id="confirm-view" aria-labelledby="confirm-title" hidden>
+      <div class="confirm-head">
+        <span class="success-mark" aria-hidden="true">✓</span>
+        <div>
+          <p class="eyebrow" id="confirm-eyebrow">ORDER CONFIRMED</p>
+          <h1 id="confirm-title" tabindex="-1">Your order is on its way to the stall</h1>
+          <p id="confirm-text"></p>
+        </div>
+      </div>
+      <div class="qr-list" id="qr-list"></div>
+      <div class="confirm-actions">
+        <a class="primary-button" href="orders.html">Go to My orders</a>
+        <a class="ghost-button" href="index.html">Back to stalls</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Simulated payment screen -->
+  <dialog class="modal" id="sim-dialog" aria-labelledby="sim-title" aria-describedby="sim-desc">
+    <div class="modal-inner sim-inner">
+      <button class="icon-close modal-x" type="button" data-close aria-label="Cancel payment">×</button>
+      <p class="eyebrow">QUICKIE PAY · SIMULATED</p>
+      <h2 id="sim-title">Confirm your payment</h2>
+      <p class="modal-subtitle" id="sim-desc">This is a practice payment screen. No money is charged.</p>
+      <div class="sim-amount"><span>Amount</span><strong id="sim-amount"></strong></div>
+      <p class="sim-to" id="sim-to"></p>
+      <div class="sim-qr" aria-hidden="true"><div class="fake-qr"></div><small>Practice QR · nothing to scan</small></div>
+      <p class="modal-error" id="sim-error" role="alert"></p>
+      <div class="modal-actions">
+        <button class="ghost-button" type="button" data-close>Cancel</button>
+        <button class="primary-button" type="button" id="sim-confirm">Pay</button>
+      </div>
+      <button class="text-button sim-fail" type="button" id="sim-fail">Test a failed payment</button>
+    </div>
+  </dialog>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/catalog.js"></script>
+  <script src="../js/preview-db.js"></script>
+  <script src="../js/buyer-store.js"></script>
+  <script src="../js/buyer-shell.js"></script>
+  <script src="../js/order-qr.js"></script>
+  <script src="../js/payment.js"></script>
+</body>
+</html>

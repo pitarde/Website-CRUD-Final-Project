@@ -31,9 +31,9 @@ Per cycle: Ken builds the pages (front end), Emman builds the tables, RLS polici
 ## Data model (Supabase)
 
 - `profiles`: id, full_name, username, role (admin, stall, buyer), is_active, created_at
-- `stalls`: id, owner_id → profiles, name, is_open, created_at
-- `food_items`: id, stall_id → stalls, name, image_url, price, quantity, is_archived, created_at
-- `orders`: id, buyer_id → profiles, stall_id → stalls, status, payment_mode (cash, online), payment_status (unpaid, paid_online, paid_cash), pickup_time, ready_at, claim_deadline, qr_token, total, created_at, completed_at
+- `stalls`: id, owner_id → profiles, name, tagline (optional, added for module 3), prep_min, prep_max (minutes, optional, added for module 3), is_open, is_active, created_at
+- `food_items`: id, stall_id → stalls, name, category (Rice meals | Snacks | Drinks | Desserts | Others, added for module 3), description (optional, added for module 2), image_url, price, quantity, is_archived, created_at, updated_at
+- `orders`: id, order_number (e.g. Q-1001, added for module 3), buyer_id → profiles, stall_id → stalls, status, payment_mode (cash, online), payment_status (unpaid, paid_online, paid_cash), pickup_time, ready_at, claim_deadline, qr_token, total, created_at, completed_at
 - `order_items`: id, order_id → orders, food_item_id → food_items, quantity, unit_price
 - `settings`: key, value (grace_period_minutes = 30)
 
@@ -48,6 +48,106 @@ Per cycle: Ken builds the pages (front end), Emman builds the tables, RLS polici
 - Quantities reserved at checkout; returned on Cancelled or Order Void.
 - Sold Out items can't be added to cart; closed stalls can't receive orders.
 - Claim deadline: grace period (default 30 min) after Ready for Pickup, or after pickup time if set, whichever is later. After it, status → Order Void.
+
+## Login contract (front end ↔ back end)
+
+What `frontend/js/auth.js` expects from Supabase. Emman: confirm or tell Ken what to change.
+
+- One login page for all roles. No role picker; the role comes from the account.
+- Supabase Auth signs in with email, so a username maps to `<username>@quickie.local` (set in `config.js` as `usernameEmailDomain`). Usernames are trimmed and lower-cased before sign-in. Sign-up must create the Auth user with the same rule.
+- After sign-in the front end reads `profiles.full_name, role, is_active` for the signed-in user's id. RLS must let a user read their own profile row.
+- `role` is one of `admin`, `stall`, `buyer` and decides the redirect: `admin/index.html`, `stall/index.html`, `buyer/index.html`.
+- `is_active = false` → sign-in is refused with "This account has been deactivated."
+- Wrong username or password → one generic message (never says which one was wrong).
+- Client-side role checks are only for navigation; RLS protects the data.
+
+## Module 2 contract (Stall and Menu Management)
+
+What `frontend/js/stall-store.js` expects. Emman: confirm or tell Ken what to change.
+
+- `stalls`: the signed-in Stall Client's stall is the row where `owner_id = auth.uid()`. The page updates `name` and `is_open`.
+- `food_items`: listed by `stall_id`, newest first. The page inserts and updates `name, description, price, quantity, image_url, is_archived`. Archive and restore only flip `is_archived`; nothing is hard-deleted.
+- Storage bucket `food-images` (public read). Photos are uploaded as JPEG to `<stall_id>/<uuid>.jpg`, resized to at most 1000 px.
+- RLS: a Stall Client can read and update only their own stall, and insert, read, and update only that stall's food items. Buyers and everyone else can read stalls and non-archived items.
+- Rules shown in the UI: price ₱1.00 to ₱9,999.99 with at most 2 decimals; quantity is a whole number 0 to 999; name up to 60 characters; description up to 160; stall name 2 to 40.
+- **Low stock** = 1 to 5 left (front-end display rule, `LOW_STOCK_LIMIT` in `stall-store.js`). **Sold out** = 0.
+
+## Module 3 contract (Ordering)
+
+What `frontend/js/buyer-store.js` expects. Emman: confirm or tell Ken what to change.
+
+- Buyers read active stalls (`id, name, tagline, prep_min, prep_max, is_open` where `is_active`) and non-archived food items (`id, stall_id, name, category, description, price, quantity, image_url`).
+- Stall settings write `tagline`, `prep_min`, `prep_max`; the Add item form writes `category`.
+- **Postgres function `place_orders(p_lines jsonb, p_pickup_time timestamptz, p_payment_mode text)`**, called with `supabase.rpc`. `p_lines` is `[{ food_item_id, quantity }]`. In one transaction it must:
+  - check every item exists, is not archived, its stall is open and active, and `quantity` ≤ stock left;
+  - group lines by stall and insert one `orders` row per stall (status `ongoing`, payment_status `unpaid`, a new `order_number` and `qr_token`, `total`) plus its `order_items` (with `unit_price` copied from the item);
+  - subtract the quantities from `food_items.quantity` (stock reserved at checkout);
+  - return the new orders as `id, order_number, stall_id, stall_name, total, status, payment_mode, payment_status, pickup_time`.
+  - On failure raise an error whose message contains `stock`, `closed`, or `not found`, so the page can show the right message.
+- Pickup time (optional) must be later than now; the page only allows today and at least 10 minutes ahead.
+
+## Module 4 contract (Payment)
+
+What `frontend/js/buyer-store.js` (`getOrders`, `setPaymentMode`, `payOnline`) expects. Emman: confirm or tell Ken what to change.
+
+- `place_orders` (module 3) is called with `p_payment_mode = 'cash'`; the buyer picks the final method on the payment page.
+- Buyers read their own orders with `stalls(name)` and `order_items(quantity, unit_price, food_items(name))`, plus `qr_token`. RLS: a buyer reads only orders where `buyer_id = auth.uid()`.
+- Changing method: the page updates `payment_mode` on the buyer's own orders where `payment_status = 'unpaid'` and `status = 'ongoing'`. RLS must allow exactly that update and nothing else for buyers.
+- **Postgres function `simulate_online_payment(p_order_ids uuid[])`**: for the caller's own orders that are not cancelled or void, set `payment_mode = 'online'`, `payment_status = 'paid_online'`, and a `paid_at` time. No money moves; it is a simulation.
+- `orders` gets a `paid_at` column (when payment was recorded; also set by the stall for cash in module 5).
+- Each order's QR code encodes `QUICKIE|<order_number>|<qr_token>`. The stall's scanner (module 5) looks up the order by `qr_token`.
+
+## Module 5 contract (Order Management)
+
+What `frontend/js/stall-orders-store.js` expects. Emman: confirm or tell Ken what to change.
+
+- Stall clients read their own stall's orders (RLS) with `profiles(full_name)` for the buyer name and `order_items(quantity, unit_price, food_items(name))`.
+- New `orders` columns: `ready_at`, `claim_deadline`, `voided_at` (plus `paid_at` from module 4, `completed_at` already listed).
+- **`set_order_status(p_order_id uuid, p_status text)`**: only `ongoing → preparing` and `preparing → ready`, only for the caller's stall. When moving to `ready`, set `ready_at = now()` and `claim_deadline = greatest(ready_at, pickup_time) + grace period` (grace period from `settings.grace_period_minutes`).
+- **`complete_order(p_order_id uuid, p_proof text, p_cash_received boolean)`**: order must be the caller's stall and `ready`; `p_proof` is either the full QR text `QUICKIE|<order_number>|<qr_token>` or the claim code (first 6 characters of `qr_token` without dashes, case-insensitive). If unpaid, `p_cash_received` must be true and the order becomes `paid_cash` with `paid_at`. Then `status = 'completed'`, `completed_at = now()`. Errors should mention `token`, `cash`, `void`, or `status`.
+- **`void_expired_orders()`**: for `ready` orders past `claim_deadline`, set `status = 'void'`, `voided_at = now()`, and add their `order_items` quantities back to `food_items.quantity`. Run it on a schedule (pg_cron, every minute); the page also calls it before listing.
+
+## Module 6 contract (Order Tracking and History)
+
+What `frontend/js/buyer-store.js` (`listMyOrders`, `cancelOrder`) expects. Emman: confirm or tell Ken what to change.
+
+- Buyers read their own orders (RLS `buyer_id = auth.uid()`), newest first, with `ready_at, claim_deadline, completed_at, voided_at, qr_token`, `stalls(name, prep_min, prep_max)`, and `order_items(quantity, unit_price, food_items(name))`.
+- **`cancel_order(p_order_id uuid)`**: only the order's buyer, only while `status = 'ongoing'`. Sets `status = 'cancelled'`, `voided_at = now()`, and adds the `order_items` quantities back to `food_items.quantity`. If the status is no longer `ongoing`, raise an error mentioning `status`.
+- Live updates: the page re-reads every 10 seconds; with Supabase, Realtime on `orders` can replace polling later.
+
+## Module 7 contract (Stall Sales Report)
+
+What `frontend/js/stall-orders-store.js` (`listOrdersSince`) expects.
+
+- Stall clients read their own stall's orders created since a date (`created_at >= since`, oldest first) with the same columns as module 5. The page asks for the last 14 days (this week and the week before) and computes everything in the browser: sales = completed orders by `completed_at`, plus cancelled and voided counts and best sellers.
+- Nothing new on the back end beyond the module 5 columns.
+
+## Module 8 contract (Administrator)
+
+What `frontend/js/admin-store.js` expects. Emman: confirm or tell Ken what to change.
+
+- RLS: the admin role can read every `profiles`, `stalls`, and `orders` row and update `settings`.
+- `profiles` and `stalls` both need `is_active`. A deactivated account can't sign in (the login page checks `is_active`), and a deactivated stall is hidden from buyers.
+- **Edge Function `admin-accounts`** (uses the service role, checks that the caller is an admin):
+  - `{ action: 'create_stall_client', full_name, username, password, stall_name }` creates the Auth user (`<username>@quickie.local`), its `profiles` row (role `stall`), and its `stalls` row (closed). Return a `message` when the username or stall name is taken.
+  - `{ action: 'update_account', id, full_name, stall_name, password }` updates the name, the stall name, and (when not null) resets the password.
+- **`admin_set_account_active(p_profile_id uuid, p_active boolean)`**: sets `profiles.is_active` and, for a stall client, `stalls.is_active`. An admin can't deactivate themself.
+- `settings` row `grace_period_minutes` (5 to 120, default 30). Module 5's `set_order_status` reads it when an order becomes ready.
+
+## Module 9 contract (Analytics)
+
+What `frontend/js/admin-analytics.js` expects.
+
+- `listAllOrdersSince(since)` from module 8: all orders for the last 60 days with `stalls(name)` and `order_items(quantity, unit_price, food_items(name))`, plus `listStalls()`. The page computes the last 7 or 30 days and compares each with the period before it.
+- Supabase returns at most 1,000 rows per request by default. If a 60-day window grows past that, either page the request or add a view or RPC that returns daily totals per stall.
+
+## Out of scope (matches the paper's limitations)
+
+- Real payment gateway (GCash, Maya) and refunds
+- Delivery
+- SMS or email notifications
+- Native mobile app
+- Stalls outside BatStateU JPLPC Malvar
 
 ## Repository layout (planned)
 

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Menu · Quickie Stall</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/quickie-logo-mark.svg">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/stall.css">
+</head>
+<body data-role="stall" data-page="menu" hidden>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="main-content">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="content-wrap" id="main" tabindex="-1">
+        <section class="page-intro">
+          <div>
+            <p class="eyebrow">STALL MANAGEMENT</p>
+            <h1>Your menu</h1>
+            <p class="intro-copy">Keep your menu ready for the next campus order.</p>
+          </div>
+          <button class="primary-button" id="open-add" type="button"><span class="button-icon" aria-hidden="true">＋</span>Add food item</button>
+        </section>
+
+        <section data-status-card aria-label="Stall open or closed"></section>
+
+        <section class="stats-grid" aria-label="Menu summary">
+          <div class="stat"><span class="stat-label">Active items</span><strong id="stat-active">–</strong><span class="stat-note" id="stat-active-note">&nbsp;</span></div>
+          <div class="stat"><span class="stat-label">Low stock</span><strong id="stat-low" class="is-warning">–</strong><span class="stat-note">5 or fewer left</span></div>
+          <div class="stat"><span class="stat-label">Sold out</span><strong id="stat-sold" class="is-danger">–</strong><span class="stat-note">Buyers can’t order</span></div>
+        </section>
+
+        <section class="panel-section" aria-labelledby="menu-title">
+          <div class="section-head">
+            <div>
+              <h2 id="menu-title">Food items</h2>
+              <p>Manage what buyers see on your stall page.</p>
+            </div>
+            <div class="menu-tools">
+              <label class="search-box">
+                <span aria-hidden="true">⌕</span>
+                <span class="visually-hidden">Search food items</span>
+                <input id="menu-search" type="search" placeholder="Search menu" autocomplete="off">
+              </label>
+              <label class="visually-hidden" for="stock-filter">Filter by stock</label>
+              <select class="select-box" id="stock-filter">
+                <option value="all">All stock</option>
+                <option value="available">Available</option>
+                <option value="low">Low stock</option>
+                <option value="sold-out">Sold out</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Menu views">
+            <button class="tab" type="button" role="tab" id="tab-active" aria-controls="menu-panel" aria-selected="true" data-view="active">Active menu <span class="count" id="count-active">0</span></button>
+            <button class="tab" type="button" role="tab" id="tab-archived" aria-controls="menu-panel" aria-selected="false" tabindex="-1" data-view="archived">Archived <span class="count" id="count-archived">0</span></button>
+          </div>
+
+          <div id="menu-panel" role="tabpanel" aria-labelledby="tab-active">
+            <p class="visually-hidden" id="results-status" role="status" aria-live="polite"></p>
+            <div class="menu-grid" id="menu-grid" aria-busy="true">
+              <div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div>
+            </div>
+            <div class="empty-state" id="empty-state" hidden>
+              <h3 id="empty-title"></h3>
+              <p id="empty-text"></p>
+              <button class="outline-button" id="empty-action" type="button"></button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / edit food item -->
+  <dialog class="modal" id="item-dialog" aria-labelledby="item-dialog-title">
+    <div class="modal-inner">
+      <button class="modal-close" type="button" data-close aria-label="Close">×</button>
+      <p class="eyebrow">MENU ITEM</p>
+      <h2 id="item-dialog-title">Add food item</h2>
+      <p class="modal-subtitle" id="item-dialog-subtitle">Add the details buyers need to order this item.</p>
+
+      <form id="item-form" novalidate>
+        <div class="upload-box" id="upload-box">
+          <span class="upload-preview" id="upload-preview" aria-hidden="true">＋</span>
+          <span class="upload-text">
+            <strong id="upload-title">Food photo</strong>
+            <small id="upload-help">JPG, PNG, or WebP · up to 5 MB</small>
+          </span>
+          <input type="file" id="item-image" accept="image/jpeg,image/png,image/webp" aria-describedby="upload-help image-error">
+          <label class="outline-button" for="item-image" id="upload-button">Choose photo</label>
+        </div>
+        <p class="field-error" id="image-error"></p>
+
+        <label class="form-label" for="item-name">Food name
+          <input class="form-input" id="item-name" type="text" maxlength="60" autocomplete="off"
+                 placeholder="e.g. Chicken Rice Bowl" required aria-describedby="name-error">
+        </label>
+        <p class="field-error" id="name-error"></p>
+
+        <label class="form-label" for="item-category">Category
+          <select class="form-input select-input" id="item-category" required aria-describedby="category-error category-help"></select>
+        </label>
+        <p class="field-help" id="category-help">Buyers can filter your menu by category.</p>
+        <p class="field-error" id="category-error"></p>
+
+        <div class="form-row">
+          <div>
+            <label class="form-label" for="item-price">Price</label>
+            <div class="input-prefix">
+              <span aria-hidden="true">₱</span>
+              <input class="form-input" id="item-price" type="number" inputmode="decimal" min="1" max="9999.99" step="0.01"
+                     placeholder="0.00" required aria-describedby="price-error">
+            </div>
+            <p class="field-error" id="price-error"></p>
+          </div>
+          <div>
+            <label class="form-label" for="item-quantity">Quantity</label>
+            <input class="form-input" id="item-quantity" type="number" inputmode="numeric" min="0" max="999" step="1"
+                   placeholder="0" required aria-describedby="quantity-error quantity-help">
+            <p class="field-help" id="quantity-help">0 shows the item as Sold out.</p>
+            <p class="field-error" id="quantity-error"></p>
+          </div>
+        </div>
+
+        <label class="form-label" for="item-description">Description <span class="optional">(optional)</span>
+          <textarea class="form-input" id="item-description" rows="3" maxlength="160" placeholder="Describe the item briefly"></textarea>
+        </label>
+
+        <p class="modal-error" id="item-form-error" role="alert"></p>
+
+        <div class="modal-actions">
+          <button class="ghost-button" type="button" data-close>Cancel</button>
+          <button class="primary-button" type="submit" id="item-save">Save item</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Archive confirmation -->
+  <dialog class="modal" id="archive-dialog" aria-labelledby="archive-title" aria-describedby="archive-text">
+    <div class="modal-inner">
+      <button class="modal-close" type="button" data-close aria-label="Close">×</button>
+      <h2 id="archive-title">Archive this item?</h2>
+      <p class="modal-subtitle" id="archive-text"></p>
+      <p class="modal-error" id="archive-error" role="alert"></p>
+      <div class="modal-actions">
+        <button class="ghost-button" type="button" data-close>Keep on menu</button>
+        <button class="danger-button" type="button" id="archive-confirm">Archive item</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/catalog.js"></script>
+  <script src="../js/preview-db.js"></script>
+  <script src="../js/stall-store.js"></script>
+  <script src="../js/stall-shell.js"></script>
+  <script src="../js/stall-menu.js"></script>
+</body>
+</html>

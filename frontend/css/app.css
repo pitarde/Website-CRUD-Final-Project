@@ -1,0 +1,77 @@
+/* Shared layout for signed-in pages (admin, stall, buyer). Colors come from theme.css. */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; }
+a:focus-visible, button:focus-visible {
+  outline: 3px solid var(--info-blue);
+  outline-offset: 3px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px clamp(16px, 4vw, 40px);
+  color: var(--warm-cream);
+  background: var(--quickie-navy);
+}
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: var(--warm-cream);
+  text-decoration: none;
+  font-weight: 850;
+  letter-spacing: .15em;
+}
+.app-brand img { border-radius: 10px; }
+.app-user { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.app-user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.role-badge {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--quickie-navy);
+  background: var(--coral-light);
+  font-size: .75rem;
+  font-weight: 800;
+}
+.button-outline {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid rgba(255, 248, 240, .55);
+  border-radius: 10px;
+  color: var(--warm-cream);
+  background: transparent;
+  cursor: pointer;
+  font-weight: 700;
+}
+.button-outline:hover { background: rgba(255, 248, 240, .12); }
+
+.app-main { padding: clamp(20px, 5vw, 48px) clamp(16px, 4vw, 40px); }
+.page-card {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-white);
+}
+.page-card h1 { margin: 0 0 8px; color: var(--quickie-navy); font-size: clamp(1.5rem, 4vw, 2rem); letter-spacing: -.03em; }
+.page-card p { margin: 8px 0 0; color: var(--slate-text); line-height: 1.6; }
+.page-card .muted { color: var(--muted-text); }
+
+@media (max-width: 520px) {
+  .app-brand span, .app-user-name { display: none; }
+}

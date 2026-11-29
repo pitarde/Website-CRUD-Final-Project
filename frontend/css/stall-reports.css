@@ -1,0 +1,149 @@
+/* Stall Sales report (Module 7). Loaded after stall.css. Based on the module 7 reference; colors from theme.css. */
+
+.period-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.period-tabs { display: flex; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-white); }
+.period-tab {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--muted-text);
+  background: transparent;
+  cursor: pointer;
+  font-weight: 800;
+}
+.period-tab[aria-checked="true"] { color: var(--surface-white); background: var(--quickie-navy); }
+.period-tab:hover:not([aria-checked="true"]) { color: var(--quickie-navy); background: var(--page-background); }
+.export-button { border: 1.5px solid var(--border); }
+.export-button:hover { border-color: var(--soft-navy); }
+.export-button:disabled { cursor: not-allowed; }
+
+/* ---------- Summary ---------- */
+.report-summary { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 14px; margin-top: 28px; }
+.summary-card { padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-white); }
+.summary-highlight { border-color: #F2C4BD; background: #FFF8F6; }
+.summary-label, .summary-note { display: block; color: var(--muted-text); font-size: .85rem; }
+.summary-card strong { display: block; margin: 8px 0 4px; color: var(--quickie-navy); font-size: 1.6rem; letter-spacing: -.03em; }
+.summary-highlight strong { color: var(--quickie-coral); font-size: 1.9rem; }
+.summary-change { display: block; font-size: .85rem; font-weight: 800; }
+.summary-change.is-up { color: #137551; }
+.summary-change.is-down { color: var(--danger-red); }
+.summary-change small { color: var(--muted-text); font-size: .82rem; font-weight: 500; }
+
+/* ---------- Panels ---------- */
+.report-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, .9fr); gap: 16px; margin-top: 16px; }
+.report-panel { position: relative; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-white); }
+.panel-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.panel-head p { margin-top: 4px; color: var(--muted-text); font-size: .9rem; }
+
+/* ---------- Trend chart (single series: the title names it, so no legend) ---------- */
+.chart-wrap { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 22px; }
+.chart-axis { display: flex; flex-direction: column; justify-content: space-between; height: 200px; padding-bottom: 0; color: var(--muted-text); font-size: .75rem; text-align: right; font-variant-numeric: tabular-nums; }
+.chart-axis span { transform: translateY(-50%); }
+.chart-axis span:last-child { transform: translateY(-50%); }
+.chart {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 7), minmax(0, 1fr));
+  gap: 2px;
+  /* recessive grid at the top, middle, and baseline */
+  background:
+    linear-gradient(var(--border), var(--border)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(#EEF2F6, #EEF2F6) 0 100px / 100% 1px no-repeat;
+}
+.chart-col { display: grid; grid-template-rows: 200px auto; min-width: 0; border-radius: 6px; cursor: default; outline: none; }
+.chart-col:focus-visible { box-shadow: 0 0 0 3px var(--info-blue); }
+.bar-area { position: relative; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--soft-navy); }
+.chart-bar {
+  width: min(28px, 70%);
+  border-radius: 4px 4px 0 0;
+  background: var(--quickie-coral);
+  transition: height .3s ease, background .15s;
+}
+.chart-bar.is-zero { height: 0 !important; }
+.chart-col:hover .chart-bar, .chart-col:focus-visible .chart-bar { background: var(--danger-red); }
+.peak-label {
+  position: absolute;
+  bottom: calc(var(--h, 0%) + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--slate-text);
+  font-size: .75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.chart-label { padding-top: 6px; overflow: hidden; color: var(--muted-text); font-size: .75rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.chart.is-dense .chart-col:nth-child(even) .chart-label { visibility: hidden; }
+.chart-tip {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  gap: 2px;
+  min-width: 130px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--surface-white);
+  background: var(--quickie-navy);
+  box-shadow: 0 8px 20px rgba(16, 42, 67, .25);
+  font-size: .82rem;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+.chart-tip strong { font-size: .8rem; font-weight: 700; color: var(--border); }
+.chart-tip span { font-size: 1rem; font-weight: 850; }
+.chart-tip small { color: var(--border); }
+
+/* ---------- Breakdown (status colors always paired with text) ---------- */
+.breakdown-list { display: grid; gap: 18px; margin-top: 22px; }
+.breakdown-row { display: grid; grid-template-columns: minmax(120px, auto) auto; align-items: center; gap: 6px 10px; }
+.breakdown-label { display: inline-flex; align-items: center; gap: 8px; color: var(--slate-text); font-size: .92rem; }
+.breakdown-row strong { color: var(--quickie-navy); text-align: right; font-size: .95rem; }
+.breakdown-row strong small { color: var(--muted-text); font-weight: 500; }
+.breakdown-row .bar { grid-column: 1 / -1; display: block; height: 8px; overflow: hidden; border-radius: 99px; background: #EEF2F6; }
+.breakdown-row .bar b { display: block; height: 100%; border-radius: inherit; }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.is-complete { background: var(--success-green); }
+.is-cancelled { background: var(--warning-amber); }
+.is-voided { background: var(--danger-red); }
+.is-progress { background: var(--info-blue); }
+.breakdown-total { display: flex; justify-content: space-between; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted-text); }
+.breakdown-total strong { color: var(--quickie-navy); }
+
+/* ---------- Best sellers ---------- */
+.best-sellers { margin-top: 16px; }
+.view-menu { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; white-space: nowrap; color: var(--quickie-coral); font-weight: 800; text-decoration: none; }
+.view-menu:hover { color: var(--danger-red); }
+.table-wrap { overflow-x: auto; margin-top: 16px; }
+.best-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.best-table th { padding: 0 12px 10px; color: var(--muted-text); font-size: .82rem; font-weight: 750; text-align: left; white-space: nowrap; }
+.best-table th:not(:first-child), .best-table td:not(:first-child) { text-align: right; }
+.best-table td { padding: 12px; border-top: 1px solid #EDF2F7; color: var(--slate-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.best-table td:first-child { color: var(--quickie-navy); font-weight: 750; white-space: normal; }
+.rank { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 7px; color: var(--slate-text); background: #EEF2F6; font-size: .78rem; }
+.item-progress { display: inline-block; width: 70px; height: 6px; margin-right: 8px; overflow: hidden; vertical-align: middle; border-radius: 99px; background: #EEF2F6; }
+.item-progress b { display: block; height: 100%; border-radius: inherit; background: var(--quickie-coral); }
+.report-footnote { margin-top: 14px; color: var(--muted-text); font-size: .85rem; line-height: 1.5; }
+.report-footnote strong { color: var(--slate-text); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .report-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary-highlight { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  .report-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .period-controls { width: 100%; }
+  .period-tabs { flex: 1 1 100%; }
+  .period-tab { flex: 1; min-height: 44px; }
+  .export-button { flex: 1 1 100%; }
+  .report-summary { gap: 8px; margin-top: 18px; }
+  .summary-card { padding: 14px; }
+  .summary-card strong { font-size: 1.35rem; }
+  .summary-highlight strong { font-size: 1.6rem; }
+  .report-panel { padding: 16px; }
+  .chart-axis { height: 160px; }
+  .chart-col { grid-template-rows: 160px auto; }
+  .chart.is-dense .chart-col:not(:nth-child(3n+1)) .chart-label { visibility: hidden; }
+  .best-table th:nth-child(4), .best-table td:nth-child(4) { display: none; } /* share column on wide screens only */
+}

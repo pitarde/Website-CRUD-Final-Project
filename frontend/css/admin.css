@@ -1,0 +1,135 @@
+/* Administrator pages (Modules 8 and 9). Loaded after stall.css. Based on the module 8 reference; colors from theme.css. */
+:root { --blue-soft: #EAF1FB; }
+
+.date-label { color: var(--muted-text); font-size: .9rem; font-weight: 600; }
+
+/* ---------- Metrics ---------- */
+.metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+.metric-card {
+  display: block;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: inherit;
+  background: var(--surface-white);
+  text-decoration: none;
+}
+a.metric-card:hover { border-color: var(--soft-navy); }
+.metric-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; font-weight: 850; }
+.metric-icon.coral { color: var(--quickie-coral); background: var(--coral-soft); }
+.metric-icon.green { color: #137551; background: var(--green-soft); }
+.metric-icon.blue { color: var(--info-blue); background: var(--blue-soft); }
+.metric-icon.amber { color: var(--warning-amber); background: var(--amber-soft); }
+.metric-label { display: block; margin-top: 12px; color: var(--muted-text); font-size: .88rem; }
+.metric-card strong { display: block; margin: 4px 0; color: var(--quickie-navy); font-size: 1.7rem; letter-spacing: -.03em; }
+.metric-card strong em { color: var(--muted-text); font-size: .95rem; font-style: normal; font-weight: 600; }
+.metric-card small { color: var(--muted-text); font-size: .84rem; }
+.metric-card small.is-up { color: #137551; font-weight: 750; }
+.metric-card small.is-down { color: var(--danger-red); font-weight: 750; }
+
+/* ---------- Needs attention ---------- */
+.attention-count { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 9px; color: var(--danger-red); background: var(--red-soft); font-weight: 850; }
+.attention-list { margin: 16px 0 0; padding: 0; list-style: none; }
+.attention-item { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EDF2F7; }
+.attention-item:first-child { border-top: 0; }
+.attention-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; font-weight: 850; }
+.attention-icon.amber { color: var(--warning-amber); background: var(--amber-soft); }
+.attention-icon.blue { color: var(--info-blue); background: var(--blue-soft); }
+.attention-icon.coral { color: var(--quickie-coral); background: var(--coral-soft); }
+.attention-item strong, .attention-item small { display: block; }
+.attention-item strong { color: var(--quickie-navy); font-size: .95rem; }
+.attention-item small { margin-top: 2px; color: var(--muted-text); font-size: .85rem; line-height: 1.35; }
+.outline-button.small { min-height: 44px; padding: 0 14px; font-size: .88rem; }
+
+/* ---------- Accounts ---------- */
+.account-tools { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.account-tools .search-box { width: 300px; }
+.table-wrap { margin-top: 14px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-white); }
+.account-table { width: 100%; border-collapse: collapse; }
+.account-table th { padding: 14px 16px 10px; color: var(--muted-text); font-size: .82rem; font-weight: 750; text-align: left; white-space: nowrap; }
+.account-table td { padding: 12px 16px; border-top: 1px solid #EDF2F7; color: var(--slate-text); vertical-align: middle; }
+.account-table td strong, .account-table td small { display: block; }
+.account-table td strong { color: var(--quickie-navy); font-size: .95rem; }
+.account-table td small { margin-top: 2px; color: var(--muted-text); font-size: .85rem; }
+.account-cell { display: flex; align-items: center; gap: 10px; }
+.account-avatar { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; color: var(--quickie-coral); background: var(--coral-soft); font-size: .8rem; font-weight: 850; }
+.account-status { display: inline-flex; padding: 4px 10px; border-radius: 8px; font-size: .8rem; font-weight: 850; }
+.account-status.is-active { color: #137551; background: var(--green-soft); }
+.account-status.is-inactive { color: var(--danger-red); background: var(--red-soft); }
+.row-actions-cell { text-align: right; }
+.row-actions-group { display: inline-flex; gap: 8px; }
+.ghost-button.bordered { border: 1.5px solid var(--border); }
+.ghost-button.bordered:hover { border-color: var(--soft-navy); }
+.ghost-button.danger-text { color: var(--danger-red); }
+.ghost-button.danger-text:hover { border-color: var(--danger-red); background: var(--red-soft); }
+.code-row { display: flex; gap: 8px; margin-top: 6px; }
+.code-row .form-input { margin-top: 0; }
+.code-row .outline-button { flex: none; min-height: 48px; }
+#c-password, #e-password { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .04em; }
+
+.success-mark { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px; border-radius: 14px; color: var(--surface-white); background: var(--success-green); font-size: 1.3rem; font-weight: 850; }
+.creds { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 16px 0 0; padding: 14px; border-radius: 12px; background: var(--page-background); }
+.creds dt { color: var(--muted-text); }
+.creds dd { margin: 0; color: var(--quickie-navy); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 1.05rem; font-weight: 700; word-break: break-all; }
+
+/* ---------- Settings ---------- */
+.settings-copy { margin-top: 6px; line-height: 1.55; }
+.minutes-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.minutes-input { width: 110px; margin-top: 0; font-size: 1.1rem; font-weight: 800; text-align: center; }
+.unit { color: var(--muted-text); font-weight: 600; }
+.step-btn { min-width: 56px; }
+
+/* ---------- Analytics ---------- */
+.buyer-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
+.buyer-stats div { padding: 14px; border-radius: 12px; background: var(--page-background); }
+.buyer-stats dt { color: var(--muted-text); font-size: .84rem; }
+.buyer-stats dd { margin: 4px 0 0; color: var(--quickie-navy); font-size: 1.5rem; font-weight: 850; letter-spacing: -.02em; }
+.buyer-note { margin-top: 14px; color: var(--slate-text); font-size: .92rem; line-height: 1.5; }
+.top-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.top-grid .table-wrap { border: 0; }
+.item-stall { display: block; margin: 2px 0 0 34px; color: var(--muted-text); font-size: .8rem; font-weight: 600; }
+.analytics-status { margin-top: 16px; color: var(--muted-text); font-weight: 600; }
+.analytics-status.is-error { color: var(--danger-red); }
+.breakdown-label small { font-weight: 600; }
+.chart.is-spaced .chart-label { overflow: visible; text-overflow: clip; } /* every 5th day is labelled, so it may spill into empty neighbours */
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .top-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 700px) {
+  /* Accounts table becomes stacked cards */
+  .table-wrap { border: 0; background: transparent; overflow: visible; }
+  .account-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .account-table, .account-table tbody, .account-table tr, .account-table td { display: block; width: 100%; }
+  .account-table tr { margin-bottom: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-white); }
+  .account-table td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 0; }
+  .account-table td[data-label]::before { content: attr(data-label); flex: none; color: var(--muted-text); font-size: .82rem; }
+  .account-table td[data-label="Account"]::before { content: none; }
+  .account-table td[data-label="Account"] { padding-bottom: 10px; border-bottom: 1px solid #EDF2F7; }
+  .account-table td > strong, .account-table td > small { text-align: right; }
+  .row-actions-cell { padding-top: 10px !important; }
+  .row-actions-group { display: flex; width: 100%; }
+  .row-actions-group > * { flex: 1; }
+  .account-tools .search-box { flex: 1 1 100%; width: auto; }
+  .account-tools .select-box { flex: 1; }
+}
+
+@media (max-width: 600px) {
+  .metric-grid { gap: 8px; margin-top: 18px; }
+  .metric-card { padding: 14px; }
+  .metric-card strong { font-size: 1.35rem; }
+  .metric-label { margin-top: 8px; font-size: .8rem; }
+  .metric-card small { font-size: .76rem; line-height: 1.3; display: block; }
+  .metric-icon { width: 30px; height: 30px; }
+  .attention-item { grid-template-columns: 32px minmax(0, 1fr); }
+  .attention-item .outline-button { grid-column: 2; justify-self: start; }
+  .buyer-stats { gap: 6px; }
+  .buyer-stats div { padding: 10px; }
+  .buyer-stats dd { font-size: 1.2rem; }
+}

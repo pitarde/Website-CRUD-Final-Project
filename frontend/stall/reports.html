@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales report · Quickie Stall</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/quickie-logo-mark.svg">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/stall.css">
+  <link rel="stylesheet" href="../css/stall-reports.css">
+</head>
+<body data-role="stall" data-page="reports" hidden>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="main-content">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="content-wrap" id="main" tabindex="-1">
+        <section class="page-intro">
+          <div>
+            <p class="eyebrow">STALL PERFORMANCE</p>
+            <h1>Sales report</h1>
+            <p class="intro-copy">See how <strong data-stall-name>your stall</strong> is doing.</p>
+          </div>
+          <div class="period-controls">
+            <div class="period-tabs" role="radiogroup" aria-label="Report period">
+              <button class="period-tab" type="button" role="radio" aria-checked="true" data-period="daily">Today</button>
+              <button class="period-tab" type="button" role="radio" aria-checked="false" data-period="weekly">Last 7 days</button>
+            </div>
+            <button class="ghost-button export-button" type="button" id="export-report" disabled><span aria-hidden="true">↓</span> Export CSV</button>
+          </div>
+        </section>
+
+        <p class="visually-hidden" id="report-status" role="status" aria-live="polite"></p>
+
+        <section class="report-summary" aria-label="Sales summary">
+          <div class="summary-card summary-highlight">
+            <span class="summary-label" id="total-label">Total sales · Today</span>
+            <strong id="total-sales">–</strong>
+            <span class="summary-change" id="total-change">&nbsp;</span>
+          </div>
+          <div class="summary-card"><span class="summary-label">Completed orders</span><strong id="completed-count">–</strong><span class="summary-note">Claimed by buyers</span></div>
+          <div class="summary-card"><span class="summary-label">Average order</span><strong id="average-order">–</strong><span class="summary-note">Per completed order</span></div>
+          <div class="summary-card"><span class="summary-label">Items sold</span><strong id="items-sold">–</strong><span class="summary-note" id="items-note">&nbsp;</span></div>
+        </section>
+
+        <div class="report-grid">
+          <section class="report-panel" aria-labelledby="trend-title">
+            <div class="panel-head">
+              <div><h2 id="trend-title">Sales trend</h2><p id="trend-subtitle">Completed sales by hour · Today</p></div>
+            </div>
+            <div class="chart-wrap">
+              <div class="chart-axis" id="chart-axis" aria-hidden="true"></div>
+              <div class="chart" id="sales-chart"></div>
+            </div>
+            <div class="chart-tip" id="chart-tip" role="tooltip" hidden></div>
+            <table class="visually-hidden" id="trend-table"><caption>Sales by time period</caption><thead><tr><th scope="col">Period</th><th scope="col">Sales</th><th scope="col">Orders</th></tr></thead><tbody></tbody></table>
+          </section>
+
+          <section class="report-panel" aria-labelledby="breakdown-title">
+            <div class="panel-head">
+              <div><h2 id="breakdown-title">Order breakdown</h2><p>How this period’s orders ended.</p></div>
+            </div>
+            <div class="breakdown-list" id="breakdown-list"></div>
+            <div class="breakdown-total"><span>Total orders</span><strong id="total-orders">–</strong></div>
+          </section>
+        </div>
+
+        <section class="report-panel best-sellers" aria-labelledby="best-title">
+          <div class="panel-head">
+            <div><h2 id="best-title">Best-selling items</h2><p>Ranked by units sold · <span id="best-period">Today</span></p></div>
+            <a class="view-menu" href="menu.html">View menu <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="table-wrap">
+            <table class="best-table">
+              <caption class="visually-hidden">Best-selling food items</caption>
+              <thead><tr><th scope="col">Item</th><th scope="col">Units sold</th><th scope="col">Sales</th><th scope="col">Share of sales</th></tr></thead>
+              <tbody id="best-body"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="best-empty" hidden>
+            <h3>No sales in this period yet</h3>
+            <p>Best sellers appear after buyers claim their orders.</p>
+          </div>
+        </section>
+
+        <p class="report-footnote">Updated <strong id="last-updated">–</strong> · Sales count completed orders only. Cancelled and voided orders are not included.</p>
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/catalog.js"></script>
+  <script src="../js/preview-db.js"></script>
+  <script src="../js/stall-store.js"></script>
+  <script src="../js/stall-shell.js"></script>
+  <script src="../js/stall-orders-store.js"></script>
+  <script src="../js/stall-reports.js"></script>
+</body>
+</html>
