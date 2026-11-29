@@ -21,10 +21,19 @@ Start here. This folder (`notes/`) is the project's second brain: links, require
 
 Workflow: work on your own branch, `git pull origin main` into it before starting, push your branch, then open a pull request into `main`. Emmanuel needs to be invited as a repo collaborator before he can push.
 
+## Project at a glance
+
+- **Title:** QUICKIE: A Web-Based Ordering System with CRUD Operations for Batangas State University: JPLPC Malvar
+- **Subject:** IT412 Platform Technologies
+- **Group (duo):** Pitarde, Ken P. (front end) and Quijano, Emmanuel E. (back end)
+- **Stack:** HTML/CSS/JavaScript front end, Supabase back end (Postgres, Auth, Storage, Realtime)
+- **Roles:** Administrator, Stall Client, Buyer
+- **Google Doc tabs:** Documentation (the final paper), Planning (PDCA), Architecture (child of Planning, the source of truth for the design)
+
 ## Notes index
 
 - [01-documentation-requirements.md](01-documentation-requirements.md): format rules and section outline taken from the template
-- [02-modules-plan.md](02-modules-plan.md): website modules and CRUD entities (to be planned)
+- [02-modules-plan.md](02-modules-plan.md): final modules, CRUD matrix, data model, statuses, rules (mirror of the Architecture tab)
 - [03-decisions-log.md](03-decisions-log.md): dated decisions
 
 ## Status
@@ -35,15 +44,13 @@ Workflow: work on your own branch, `git pull origin main` into it before startin
 | 2026-11-28 | Local git repo initialized, remote `origin` set to GitHub repo | Done |
 | 2026-11-28 | Notes folder created | Done |
 | 2026-11-29 | `ken-branch` and `emman-branch` pushed to GitHub, tracking origin | Done |
+| 2026-11-29 | Architecture tab rewritten in English and finalized (9 modules, CRUD matrix, data model, statuses, rules) | Done |
+| 2026-11-29 | Final paper written: Overview, Objectives, Statement of the Problem, System Features, Scope and Limitation | Done, needs group review |
 | — | Invite Emmanuel as a GitHub collaborator | **User to do** |
-| — | Project title, subject, group members, system topic | **Needed from user** |
-| — | Module planning | Next |
-| — | Tech stack choice | Pending |
-| — | Build website, screenshots, fill doc | Pending |
+| — | Development, module 1 (Authentication and Account) | Next |
+| — | Screenshot of Website section | After development |
 
 ## Open questions
 
-- Project title and topic (what records does the website manage, for whom?)
-- Subject name and instructor for the title page
-- Group member names (template shows 4 slots)
-- Tech stack (for example PHP + MySQL, Node + Express, Laravel, Django, Firebase)
+- Hosting for the demo (GitHub Pages or Netlify for the static front end)
+- Planning tab still has one Taglish line under DO (Step 2)
