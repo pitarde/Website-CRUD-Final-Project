@@ -11,6 +11,16 @@ Start here. This folder (`notes/`) is the project's second brain: links, require
 | GitHub repository | https://github.com/pitarde/Website-CRUD-Final-Project |
 | Local folder | `C:\Users\pitar\Documents\Final-Project-CRUD-Website` |
 
+## Branches
+
+| Branch | Owner | Purpose |
+|---|---|---|
+| `main` | shared | Stable, working version; changes arrive by pull request |
+| `ken-branch` | Ken | Ken's work |
+| `emman-branch` | Emmanuel | Emmanuel's work |
+
+Workflow: work on your own branch, `git pull origin main` into it before starting, push your branch, then open a pull request into `main`. Emmanuel needs to be invited as a repo collaborator before he can push.
+
 ## Notes index
 
 - [01-documentation-requirements.md](01-documentation-requirements.md): format rules and section outline taken from the template
@@ -24,6 +34,8 @@ Start here. This folder (`notes/`) is the project's second brain: links, require
 | 2026-11-28 | Final doc skeleton built from template (title page, 6 sections, placeholders in `[brackets]`) | Done |
 | 2026-11-28 | Local git repo initialized, remote `origin` set to GitHub repo | Done |
 | 2026-11-28 | Notes folder created | Done |
+| 2026-11-29 | `ken-branch` and `emman-branch` pushed to GitHub, tracking origin | Done |
+| — | Invite Emmanuel as a GitHub collaborator | **User to do** |
 | — | Project title, subject, group members, system topic | **Needed from user** |
 | — | Module planning | Next |
 | — | Tech stack choice | Pending |
