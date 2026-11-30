@@ -23,7 +23,7 @@
 
   function AuthError(code, message) {
     this.name = 'AuthError';
-    this.code = code; // invalid | inactive | no-role | network
+    this.code = code; // invalid | inactive | no-role | network | taken (sign-up)
     this.message = message || code;
   }
   AuthError.prototype = Object.create(Error.prototype);
@@ -134,6 +134,53 @@
     });
   }
 
+  /*
+   * Buyer self sign-up. Administrators create Stall Client accounts; nobody can sign up as admin or stall.
+   * Resolves with the new session (the buyer is signed in). Errors: AuthError code 'taken' | 'network'.
+   */
+  var USERNAME_RULE = /^[a-z0-9._]{3,20}$/;
+
+  function signUpWithSupabase(fullName, username, password) {
+    return getClient().then(function (sb) {
+      // A database trigger creates the profiles row (role 'buyer') from this metadata; see notes/02-modules-plan.md, Sign-up contract.
+      return sb.auth.signUp({
+        email: username + '@' + (config.usernameEmailDomain || 'quickie.local'),
+        password: password,
+        options: { data: { full_name: fullName, username: username } }
+      }).then(function (result) {
+        if (result.error) {
+          var msg = String(result.error.message || '').toLowerCase();
+          throw new AuthError(msg.indexOf('already') >= 0 || msg.indexOf('exists') >= 0 ? 'taken' : 'network', result.error.message);
+        }
+        if (!result.data.session) throw new AuthError('network', 'Email confirmation must be turned off for Quickie usernames.');
+      });
+    }).catch(function (error) {
+      if (error instanceof AuthError) throw error;
+      throw new AuthError('network', error && error.message);
+    });
+  }
+
+  function signUpWithDemo(fullName, username, password) {
+    return wait(500).then(function () {
+      var pdb = window.QuickiePreviewDB;
+      var db = pdb.read();
+      if (db.accounts.some(function (a) { return a.username === username; })) throw new AuthError('taken');
+      db.accounts.push({ id: 'acct-' + username, username: username, password: password, fullName: fullName, role: 'buyer', isActive: true, createdAt: new Date().toISOString() });
+      pdb.write(db);
+    });
+  }
+
+  function signUp(input) {
+    var fullName = String(input.fullName || '').trim().replace(/\s+/g, ' ');
+    var username = String(input.username || '').trim().toLowerCase();
+    var attempt = usesSupabase ? signUpWithSupabase(fullName, username, input.password) : signUpWithDemo(fullName, username, input.password);
+    return attempt.then(function () {
+      var session = { username: username, fullName: fullName, role: 'buyer', signedInAt: new Date().toISOString(), preview: !usesSupabase };
+      saveSession(session, Boolean(input.remember));
+      return session;
+    });
+  }
+
   /* Path from the current page to a role's home page. basePath is '' on the login page, '../' inside a role folder. */
   function homeFor(role, basePath) { return (basePath || '') + ROLE_HOME[role]; }
 
@@ -160,6 +207,8 @@
 
   window.QuickieAuth = {
     signIn: signIn,
+    signUp: signUp,
+    USERNAME_RULE: USERNAME_RULE,
     signOut: signOut,
     getSession: getSession,
     homeFor: homeFor,

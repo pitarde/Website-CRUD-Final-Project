@@ -68,7 +68,8 @@ Workflow: work on your own branch, `git pull origin main` into it before startin
 | — | Module 4 back end: `simulate_online_payment` function, buyer can update `payment_mode` on own unpaid Ongoing orders (see `02-modules-plan.md`, Module 4 contract) | Emman |
 | — | Module 3 back end: `place_orders` function, `orders` / `order_items`, new columns (see `02-modules-plan.md`, Module 3 contract) | Emman |
 | 2026-11-29 | Google Doc updated for category, tagline, prep time: Architecture tab (modules, CRUD matrix, data model, a business rule) and paper (a specific objective, System Features) | Done |
-| — | Sign-up page (`frontend/signup.html`; the login page already links to it) | Next |
+| 2026-11-30 | Sign-up page (`frontend/signup.html`): buyers create an account (full name, username, password) and go straight to the buyer page; username suggested from the name; taken usernames refused | Done, preview mode |
+| — | Sign-up back end: Auth email confirmation off, trigger that creates the `profiles` row (role `buyer`) from sign-up metadata, unique usernames (see `02-modules-plan.md`, Sign-up contract) | Emman |
 | — | Module 2 back end: `stalls`, `food_items` (+ `description`, `updated_at`), `food-images` bucket, RLS (see `02-modules-plan.md`, Module 2 contract) | Emman |
 | — | Back end for login: Supabase project, `profiles` table, username-to-email rule (see `02-modules-plan.md`, Login contract) | Emman |
 | — | Invite Emmanuel as a GitHub collaborator | **User to do** |

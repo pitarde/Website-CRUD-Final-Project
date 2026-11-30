@@ -61,6 +61,16 @@ What `frontend/js/auth.js` expects from Supabase. Emman: confirm or tell Ken wha
 - Wrong username or password → one generic message (never says which one was wrong).
 - Client-side role checks are only for navigation; RLS protects the data.
 
+## Sign-up contract (Module 1)
+
+What `frontend/js/auth.js` (`signUp`) expects. Emman: confirm or tell Ken what to change.
+
+- Only buyers sign up. The page calls `supabase.auth.signUp({ email: '<username>@quickie.local', password, options: { data: { full_name, username } } })`.
+- **Email confirmation must be off** (the `quickie.local` addresses can't receive mail), so sign-up returns a session and the buyer is signed in at once.
+- A trigger on `auth.users` insert creates the `profiles` row with `full_name` and `username` from the metadata, `role = 'buyer'` (never taken from the metadata), and `is_active = true`.
+- `profiles.username` is unique. Usernames are 3 to 20 characters: lower-case letters, numbers, dots, and underscores. Passwords are at least 8 characters (set the same minimum in Supabase Auth).
+- If the username exists, Supabase answers "User already registered"; the page shows "That username is already taken."
+
 ## Module 2 contract (Stall and Menu Management)
 
 What `frontend/js/stall-store.js` expects. Emman: confirm or tell Ken what to change.

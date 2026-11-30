@@ -218,6 +218,18 @@ label { display: block; color: var(--slate-text); font-size: .9rem; font-weight:
 .field-error { min-height: 18px; color: var(--danger-red); font-weight: 600; }
 .field-error:not(:empty)::before { content: "⚠ "; }
 .field-hint { color: var(--warning-amber); font-weight: 600; }
+.field-note { margin: 5px 0 0 2px; color: var(--muted-text); font-size: .82rem; line-height: 1.35; }
+.field-note + .field-error { margin-top: 2px; }
+.field-note + .field-error:empty { min-height: 0; } /* sign-up: the note already gives the field room */
+#signup-form .submit-button { margin-top: 22px; }
+#signup-form .field-error:empty { min-height: 0; margin: 0; }
+@media (max-width: 520px) {
+  .signup-page .mobile-brand { margin-bottom: 14px; }
+  .signup-page .form-heading { margin-bottom: 14px; }
+  .signup-page .form-heading .eyebrow { display: none; }
+  .signup-page .field { margin-top: 12px; }
+  #signup-form .submit-button { margin-top: 18px; }
+}
 .field-hint:empty { display: none; }
 
 .check-row {
@@ -294,7 +306,7 @@ label { display: block; color: var(--slate-text); font-size: .9rem; font-weight:
 .form-status.is-info::before { content: "ⓘ "; }
 
 .account-help { margin: 24px 0 0; text-align: center; color: var(--muted-text); font-size: .9rem; }
-.account-help a { display: inline-block; padding: 12px 4px; }
+.account-help a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
 .privacy-note {
   display: flex;
   align-items: center;
