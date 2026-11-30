@@ -15,11 +15,16 @@ Start here. This folder (`notes/`) is the project's second brain: links, require
 
 | Branch | Owner | Purpose |
 |---|---|---|
-| `main` | shared | Stable, working version; changes arrive by pull request |
-| `ken-branch` | Ken | Ken's work |
-| `emman-branch` | Emmanuel | Emmanuel's work |
+| `main` | shared | Confirmed working version only |
+| `ken-branch` | Ken | Front end. Ken works here only |
+| `emman-branch` | Emmanuel | Back end. Only Emmanuel changes it |
 
-Workflow: work on your own branch, `git pull origin main` into it before starting, push your branch, then open a pull request into `main`. Emmanuel needs to be invited as a repo collaborator before he can push.
+Workflow (agreed 2026-11-30):
+
+1. Each of us works only on our own branch, on different modules at the same time. Nobody commits to the other person's branch.
+2. Before starting, pull `main` into your branch (`git pull origin main`).
+3. A feature goes into `main` only after it is tested and confirmed working.
+4. **The md notes are our only link.** Emmanuel documents each back-end API in `notes/api/` (endpoints, inputs, errors). Ken records what the front end needs from the back end, and open questions, in `02-modules-plan.md` and `03-decisions-log.md`. Read the other person's notes before starting a module. Emmanuel needs to be invited as a repo collaborator before he can push.
 
 ## Project at a glance
 
@@ -74,7 +79,6 @@ Workflow: work on your own branch, `git pull origin main` into it before startin
 | — | Decide: Edge Functions for all data (Emman's API record) or direct reads + RLS (Module 2–9 contracts). See `03-decisions-log.md`, 2026-11-30 | **Ken and Emman** |
 | — | Module 2 back end: `stalls`, `food_items` (+ `description`, `updated_at`), `food-images` bucket, RLS (see `02-modules-plan.md`, Module 2 contract) | Emman |
 | — | Invite Emmanuel as a GitHub collaborator | **User to do** |
-| — | Pull `main` into `ken-branch` and `emman-branch` before module 1 | **Both to do** |
 | — | Screenshot of Website section | After development |
 
 ## Running the front end locally

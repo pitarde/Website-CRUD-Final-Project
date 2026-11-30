@@ -12,9 +12,11 @@ Quickie is a web-based food-stall ordering system with CRUD operations for BatSt
 
 ## Working rules
 
-- Each developer works on their own branch (`ken-branch`, `emman-branch`) and merges into `main` by pull request.
+- **Ken's work happens on `ken-branch` only.** Commit and push there. Merge into `main` only after Ken confirms the new feature works.
+- **Never change `emman-branch`.** Emmanuel owns it and his back-end work; don't commit to it, fast-forward it, or push it.
+- Ken and Emmanuel build different modules at the same time. **The md notes are the only link between front end and back end:** `notes/api/` is Emmanuel's record of the back end (read it before connecting a page to Supabase), and `notes/` holds the plan, the decisions, and what the front end needs from him.
 - Record design decisions in `notes/03-decisions-log.md` and update the status table in `notes/00-project-hub.md` after each session.
-- Client-side role checks are for navigation only. Data access is protected by Supabase Row Level Security.
+- Client-side role checks are for navigation only. The back end enforces roles: per `notes/api/`, the browser uses Supabase Auth for accounts and Edge Functions for all data, never direct table access.
 
 ## Screen layout check
 
