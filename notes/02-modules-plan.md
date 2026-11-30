@@ -77,19 +77,16 @@ The back end's record is `api/stall-menu/` (Emmanuel, Cycle 2). `frontend/js/sta
 - **Low stock** = 1 to 5 left, **Sold out** = 0 (derived in the UI, `LOW_STOCK_LIMIT` in `stall-store.js`).
 - Stall Overview, Menu and Settings are fully connected (no "Back end in progress" note). Orders and Sales report keep the note until Cycles 5 and 7.
 
-## Module 3 contract (Ordering)
+## Module 3 contract (Ordering, connected 2026-11-30)
 
-What `frontend/js/buyer-store.js` expects. Emman: confirm or tell Ken what to change.
+The back end's record is `api/ordering/` (Emmanuel, Cycle 3). `frontend/js/buyer-store.js` follows it.
 
-- Buyers read active stalls (`id, name, tagline, prep_min, prep_max, is_open` where `is_active`) and non-archived food items (`id, stall_id, name, category, description, price, quantity, image_url`).
-- Stall settings write `tagline`, `prep_min`, `prep_max`; the Add item form writes `category`.
-- **Postgres function `place_orders(p_lines jsonb, p_pickup_time timestamptz, p_payment_mode text)`**, called with `supabase.rpc`. `p_lines` is `[{ food_item_id, quantity }]`. In one transaction it must:
-  - check every item exists, is not archived, its stall is open and active, and `quantity` ≤ stock left;
-  - group lines by stall and insert one `orders` row per stall (status `ongoing`, payment_status `unpaid`, a new `order_number` and `qr_token`, `total`) plus its `order_items` (with `unit_price` copied from the item);
-  - subtract the quantities from `food_items.quantity` (stock reserved at checkout);
-  - return the new orders as `id, order_number, stall_id, stall_name, total, status, payment_mode, payment_status, pickup_time`.
-  - On failure raise an error whose message contains `stock`, `closed`, or `not found`, so the page can show the right message.
-- Pickup time (optional) must be later than now; the page only allows today and at least 10 minutes ahead.
+- Browse: `get-stalls`, then `get-food-items?stall_id=…` per stall (Cycle 2). Closed stalls and sold-out items stay visible.
+- Checkout (`buyer/index.html`): `place-orders` with `request_id`, `lines` (`food_item_id`, `quantity`), `pickup_time` (ISO or null) and `payment_mode: 'cash'`. One order per stall comes back; the cart is cleared only after success.
+- **No double orders:** the request id and the exact payload are kept in `sessionStorage` (`quickie.checkout.pending`) until the server answers. After a dropped connection, `INTERNAL_ERROR`, `RETRY_CHECKOUT` or `AUTH_UNAVAILABLE`, pressing Place order again resends the same id; after a clear rejection (stock, closed, gone, pickup time) the next attempt gets a new id.
+- Error codes shown to the buyer: `INSUFFICIENT_STOCK`, `STALL_CLOSED`, `ITEM_NOT_FOUND` (cart refreshed from the menu), `INVALID_PICKUP_TIME` (shown under the pickup field), `UNAUTHORIZED`, `FORBIDDEN`, `ACCOUNT_INACTIVE`, `REQUEST_CONFLICT`.
+- Pickup time: today, at least **11** minutes from now (the server needs 10; one more covers the trip).
+- After checkout, `buyer/payment.html?orders=<ids>` reads `get-orders?ids=…` and shows a read-only **Order placed · pay cash on pickup** page (order numbers, items, totals, "Back to stalls"). The payment choice, simulated online payment, QR codes and claim codes return with Cycle 4 (`QuickieBuyerStore.paymentReady` switches the page back).
 
 ## Module 4 contract (Payment)
 

@@ -232,3 +232,12 @@
   .sim-label { font-size: .78rem; padding: 5px 8px; }
   .buyer-brand span { display: none; }
 }
+
+/* Cycle 3 "order placed" card (no QR code yet): the details use the full card width. */
+.placed-card .qr-info { flex: 1; }
+.placed-card .order-items { padding: 10px 0 12px; }
+@media (max-width: 680px) {
+  /* Keep "Back to stalls" on screen while the order cards scroll by. */
+  .confirm-actions.is-pinned { position: sticky; bottom: 12px; z-index: 2; }
+  .confirm-actions.is-pinned .primary-button { box-shadow: 0 10px 26px rgba(16, 42, 67, .28); }
+}

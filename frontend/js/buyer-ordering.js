@@ -323,10 +323,11 @@
       var qty = g.lines.reduce(function (s, l) { return s + l.quantity; }, 0);
       return '<div class="summary-row"><span><strong>' + esc(g.stall.name) + '</strong><small>' + plural(qty, 'item', 'items') + '</small></span><span>' + money(g.subtotal) + '</span></div>';
     }).join('') + '<div class="summary-row total"><span>Total</span><strong>' + money(total) + '</strong></div>';
+    var qr = store.paymentReady; // QR codes and the payment step arrive with Cycle 4
     $('checkout-note').textContent = groups.length > 1
-      ? 'You’ll get ' + groups.length + ' separate orders, one for each stall, each with its own QR code.'
-      : 'Show your order’s QR code at the stall to claim it.';
-    placeButton.textContent = 'Continue to payment · ' + money(total);
+      ? 'You’ll get ' + groups.length + ' separate orders, one for each stall' + (qr ? ', each with its own QR code.' : '.')
+      : (qr ? 'Show your order’s QR code at the stall to claim it.' : 'Give your order number at the stall to claim it.');
+    placeButton.textContent = (qr ? 'Continue to payment · ' : 'Place order · ') + money(total);
   }
 
   $('checkout-button').addEventListener('click', function () {
@@ -346,9 +347,9 @@
     var parts = pickup.value.split(':');
     var when = new Date();
     when.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
-    var earliest = new Date(Date.now() + 10 * 60000);
+    var earliest = new Date(Date.now() + 11 * 60000); // the server needs 10 minutes; 1 more covers the trip there
     if (when < earliest) {
-      return { error: 'Choose a time at least 10 minutes from now (' + earliest.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' or later). Pickup is for today only.' };
+      return { error: 'Choose a time at least 11 minutes from now (' + earliest.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' or later). Pickup is for today only.' };
     }
     return { time: when };
   }
@@ -378,7 +379,14 @@
         // loadData() below lowers the cart to what's left, so tell the buyer it's already fixed.
         message = message.replace(/ (Lower|Remove) .*$/, '') + ' Your cart was updated to match. Check the total, then place the order again.';
       }
+      if (error.code === 'pickup') {
+        $('pickup-error').textContent = message;
+        pickup.setAttribute('aria-invalid', 'true');
+        pickup.focus();
+        return;
+      }
       $('checkout-error').textContent = message;
+      if (error.code === 'network' || error.code === 'auth') return; // nothing changed on the menu; keep the cart as it is
       return loadData().then(paintCheckout);
     }).then(function () {
       placeButton.disabled = false;

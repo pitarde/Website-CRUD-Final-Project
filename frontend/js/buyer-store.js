@@ -352,9 +352,83 @@
     }
   };
 
-  // Browsing uses Cycle 2. Ordering, payment and tracking (Cycles 3, 4, 6) are not connected yet; the
-  // direct-table code above predates the Edge Functions rule and is replaced when those cycles are documented.
-  var store = Object.assign(auth.notConnected(Object.assign({}, preview, supabaseStore)), catalogApi);
+  /* ---------- Cycle 3 Edge Functions: placing orders (notes/api/ordering/) ---------- */
+
+  // A checkout attempt keeps its request_id until the server gives a clear answer, so pressing
+  // "Place order" again after a dropped connection replays the same request instead of ordering twice.
+  var PENDING_KEY = 'quickie.checkout.pending';
+  var AMBIGUOUS = ['NETWORK', 'INTERNAL_ERROR', 'RETRY_CHECKOUT', 'AUTH_UNAVAILABLE'];
+
+  function newRequestId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+
+  function fromOrder(r) {
+    return {
+      id: r.id, number: r.order_number, stallId: r.stall_id, stallName: r.stall_name, total: Number(r.total),
+      status: r.status, paymentMode: r.payment_mode, paymentStatus: r.payment_status, pickupTime: r.pickup_time,
+      createdAt: r.created_at, qrToken: null, // the QR token comes with Cycle 4 (Payment)
+      items: (r.items || []).map(function (i) {
+        return { foodItemId: i.food_item_id, name: i.name, quantity: i.quantity, unitPrice: Number(i.unit_price) };
+      })
+    };
+  }
+
+  var CHECKOUT_ERRORS = {
+    INSUFFICIENT_STOCK: ['stock', 'One of your items doesn’t have enough left.'],
+    STALL_CLOSED: ['closed', 'A stall in your cart has just closed. Remove its items to order from the other stalls.'],
+    ITEM_NOT_FOUND: ['gone', 'An item in your cart is no longer on the menu. Remove it and try again.'],
+    INVALID_PICKUP_TIME: ['pickup', 'That pickup time can’t be used. Choose a time today, at least 11 minutes from now, or leave it empty.'],
+    UNAUTHORIZED: ['auth', 'Your session has ended. Sign in again, then place your order.'],
+    FORBIDDEN: ['auth', 'Only buyer accounts can place orders.'],
+    ACCOUNT_INACTIVE: ['auth', 'This account has been deactivated. Contact the Administrator.'],
+    REQUEST_CONFLICT: ['network', 'Your cart changed while an order was being placed. Check your cart and place the order again.']
+  };
+  var UNCERTAIN = 'We couldn’t confirm your order because the connection dropped. Press Place order again: it won’t order twice.';
+
+  var orderApi = {
+    placeOrders: function (request) {
+      var payload = {
+        lines: request.lines.map(function (l) { return { food_item_id: l.itemId, quantity: l.quantity }; })
+          .sort(function (a, b) { return a.food_item_id < b.food_item_id ? -1 : 1; }),
+        pickup_time: request.pickupTime ? request.pickupTime.toISOString() : null,
+        payment_mode: request.paymentMode === 'online' ? 'online' : 'cash'
+      };
+      var key = JSON.stringify(payload);
+      var pending = null;
+      try { pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null'); } catch (e) { pending = null; }
+      var requestId = pending && pending.key === key ? pending.requestId : newRequestId();
+      sessionStorage.setItem(PENDING_KEY, JSON.stringify({ key: key, requestId: requestId }));
+
+      return auth.callFunction('place-orders', 'POST', Object.assign({ request_id: requestId }, payload)).then(function (rows) {
+        sessionStorage.removeItem(PENDING_KEY);
+        return rows.map(fromOrder);
+      }, function (err) {
+        var code = err && err.code;
+        if (AMBIGUOUS.indexOf(code) !== -1) throw new OrderError('network', UNCERTAIN); // keep the request_id for the retry
+        sessionStorage.removeItem(PENDING_KEY); // a clear "no": the next attempt is a new checkout
+        var known = CHECKOUT_ERRORS[code];
+        throw new OrderError(known ? known[0] : 'network', known ? known[1] : (err && err.message) || 'Your order could not be placed. Try again.');
+      });
+    },
+
+    getOrders: function (ids) {
+      return auth.callFunction('get-orders?ids=' + encodeURIComponent(ids.join(',')), 'GET').then(function (rows) {
+        return rows.map(fromOrder);
+      }, function (err) {
+        if (err && err.code === 'ORDER_NOT_FOUND') throw new OrderError('gone', 'These orders could not be found. They may belong to another account.');
+        throw new OrderError('network', err && err.code === 'UNAUTHORIZED' ? 'Your session has ended. Sign in again.' : 'Your order could not be loaded. Check your connection and try again.');
+      });
+    }
+  };
+
+  // Browsing (Cycle 2) and placing orders (Cycle 3) are connected. Payment, tracking and cancelling (Cycles 4 and 6)
+  // are not yet; the direct-table code above predates the Edge Functions rule and is replaced when they are documented.
+  var store = Object.assign(auth.notConnected(Object.assign({}, preview, supabaseStore)), catalogApi, orderApi);
 
   window.QuickieBuyerStore = {
     listStalls: store.listStalls,
@@ -365,6 +439,7 @@
     payOnline: store.payOnline,
     listMyOrders: store.listMyOrders,
     cancelOrder: store.cancelOrder,
+    paymentReady: false, // Cycle 4: payment choice, simulated online payment and QR codes
     OrderError: OrderError
   };
 })();

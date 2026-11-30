@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../css/theme.css">
   <link rel="stylesheet" href="../css/buyer.css">
 </head>
-<body data-role="buyer" data-page="browse" data-notice="You can browse open and closed stalls and their menus. Placing an order comes in a later development cycle (Ordering)." hidden>
+<body data-role="buyer" data-page="browse" data-connected="full" hidden>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="buyer-header" id="buyer-header"></header>
 
@@ -83,14 +83,14 @@
       <button class="icon-close modal-x" type="button" data-close aria-label="Close checkout">×</button>
       <p class="eyebrow">CHECKOUT</p>
       <h2 id="checkout-title">Complete your order</h2>
-      <p class="modal-subtitle">Review your order and pickup time. You choose how to pay on the next step.</p>
+      <p class="modal-subtitle">Review your order and pickup time. You pay in cash when you claim your food.</p>
 
       <div class="checkout-summary" id="checkout-summary"></div>
 
       <label class="form-label" for="pickup-time">Pickup time <span class="optional">(optional)</span>
         <input class="form-input" id="pickup-time" type="time" aria-describedby="pickup-help pickup-error">
       </label>
-      <p class="field-help" id="pickup-help">Leave empty to pick up as soon as it’s ready. You have 30 minutes to claim it.</p>
+      <p class="field-help" id="pickup-help">Today, at least 11 minutes from now. Leave empty to pick up as soon as it’s ready.</p>
       <p class="field-error" id="pickup-error"></p>
 
       <p class="info-note" id="checkout-note"></p>
@@ -98,7 +98,7 @@
 
       <div class="modal-actions">
         <button class="ghost-button" type="button" data-close>Back to cart</button>
-        <button class="primary-button" type="submit" id="place-order">Continue to payment</button>
+        <button class="primary-button" type="submit" id="place-order">Place order</button>
       </div>
     </form>
   </dialog>
@@ -106,7 +106,6 @@
   <script src="../js/config.js"></script>
   <script src="../js/auth.js"></script>
   <script src="../js/catalog.js"></script>
-  <script src="../js/preview-db.js"></script>
   <script src="../js/buyer-store.js"></script>
   <script src="../js/buyer-shell.js"></script>
   <script src="../js/buyer-ordering.js"></script>

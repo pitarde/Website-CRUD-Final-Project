@@ -199,10 +199,45 @@
     return;
   }
 
+  /*
+   * Cycle 3 only: the orders exist, but choosing a payment method, the simulated online payment and QR codes
+   * come with Cycle 4. Until then this page is a read-only "order placed" confirmation (notes/api/ordering/README.md).
+   */
+  function showPlaced() {
+    document.querySelector('.progress-steps').hidden = true;
+    $('confirm-view').hidden = false;
+    $('confirm-eyebrow').textContent = 'ORDER PLACED · PAY CASH ON PICKUP';
+    $('confirm-title').textContent = orders.length > 1 ? 'Your orders were sent to the stalls' : 'Your order was sent to the stall';
+    $('confirm-text').textContent = 'Pay ' + money(total()) + ' in cash when you claim your food, and give the order number at the stall. ' +
+      'Online payment and QR codes come in the next development cycle (Payment).';
+    $('qr-list').innerHTML = orders.map(function (o) {
+      return '<article class="qr-card placed-card" aria-label="Order ' + esc(o.number) + ' at ' + esc(o.stallName) + '">' +
+        '<div class="qr-info">' +
+          '<p class="eyebrow">' + esc(o.stallName.toUpperCase()) + '</p>' +
+          '<p class="qr-number">Order <strong>' + esc(o.number) + '</strong></p>' +
+          '<div class="order-items">' + o.items.map(function (i) {
+            return '<div><span>' + esc(i.name) + ' <b>× ' + i.quantity + '</b></span><strong>' + money(i.unitPrice * i.quantity) + '</strong></div>';
+          }).join('') + '</div>' +
+          '<p><span class="badge is-unpaid">Unpaid · pay ' + money(o.total) + ' on pickup</span></p>' +
+          '<p class="muted small">' + (o.pickupTime ? 'Pickup at ' + timeText(o.pickupTime) : 'Pick up when it’s ready') + '</p>' +
+          '<button class="copy-button" type="button" data-copy="' + esc(o.number) + '">Copy order number</button>' +
+        '</div></article>';
+    }).join('');
+    // My orders (Cycle 6) isn't connected yet, so "Back to stalls" is the way on.
+    var actions = document.querySelector('.confirm-actions');
+    actions.innerHTML = '<a class="primary-button" href="index.html">Back to stalls</a>';
+    actions.classList.add('is-pinned');
+    var sim = document.querySelector('.sim-label'); // no payment happens on this page yet
+    if (sim) sim.hidden = true;
+    document.title = 'Order placed · Quickie';
+    $('confirm-title').focus();
+  }
+
   store.getOrders(ids).then(function (found) {
     orders = found;
     ids = found.map(function (o) { return o.id; });
     $('page-loading').hidden = true;
+    if (!store.paymentReady) { showPlaced(); return; }
 
     var closed = orders.filter(function (o) { return o.status === 'cancelled' || o.status === 'void'; });
     if (closed.length) {
