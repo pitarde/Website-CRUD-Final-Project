@@ -179,3 +179,6 @@
 @media (max-height: 520px) {
   .scanner-frame { width: min(100%, 180px); }
 }
+
+/* Keep the scan result clear of the dialog's pinned Cancel / Complete buttons when scrolled into view. */
+.scan-status { scroll-margin-bottom: 96px; }

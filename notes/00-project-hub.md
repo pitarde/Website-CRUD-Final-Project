@@ -69,7 +69,9 @@ Workflow (agreed 2026-11-30):
 | — | Before hosting: add a version tag to script and CSS links (for example `app.js?v=2`) so browsers don't keep old cached files | Ken |
 | — | Module 6 back end: `cancel_order` function; buyer reads own orders with stall prep time (see `02-modules-plan.md`, Module 6 contract) | Emman |
 | — | Test the QR camera scan on a real device (pane blocks cameras; needs `localhost` or an `https://` host) | **Ken to do** |
-| — | Module 5 back end: `set_order_status`, `complete_order`, `void_expired_orders` (scheduled), `ready_at` / `claim_deadline` / `voided_at` columns (see `02-modules-plan.md`, Module 5 contract) | Emman |
+| 2026-11-30 | Module 5 back end: `get-stall-orders`, `set-order-status`, `find-order-by-token`, `complete-order`, auto-void every minute (`api/order-management/`) | Done (Emman) |
+| 2026-11-30 | Module 5 front end connected: stall order queue, Start preparing → Mark ready → Claim (server-checked QR or claim code, cash collected, Complete) | Done, needs black-box testing (camera on a real phone) |
+| — | Cycle 5 black-box tests (Google Doc → Testing → Cycle 5) | **Ken and Emman** |
 | 2026-11-30 | Module 4 back end: `set-payment-mode`, `simulate-online-payment`, `get-orders` v2 (`api/payment/`) | Done (Emman) |
 | 2026-11-30 | Module 4 front end connected: payment choice, simulated online payment (safe retry), confirmation with real QR codes and claim codes per order | Done, needs black-box testing |
 | — | Cycle 4 black-box tests (Google Doc → Testing → Cycle 4) | **Ken and Emman** |

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../css/stall.css">
   <link rel="stylesheet" href="../css/stall-orders.css">
 </head>
-<body data-role="stall" data-page="orders" hidden>
+<body data-role="stall" data-page="orders" data-connected="full" hidden>
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar"></aside>
@@ -38,7 +38,7 @@
           <div class="section-head">
             <div>
               <h2 id="queue-title">Order queue</h2>
-              <p>Search by buyer name, order number, or claim code.</p>
+              <p>Search by buyer name or order number.</p>
             </div>
             <div class="menu-tools">
               <label class="search-box">
@@ -131,7 +131,6 @@
   <script src="../js/config.js"></script>
   <script src="../js/auth.js"></script>
   <script src="../js/catalog.js"></script>
-  <script src="../js/preview-db.js"></script>
   <script src="../js/stall-store.js"></script>
   <script src="../js/stall-shell.js"></script>
   <script src="../js/stall-orders-store.js"></script>

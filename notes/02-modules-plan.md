@@ -100,15 +100,16 @@ The back end's record is `api/payment/` (Emmanuel, Cycle 4). `frontend/js/buyer-
 - Errors shown: `ORDER_NOT_FOUND`, `ALREADY_PAID`, `ORDER_LOCKED`, session ended, account deactivated.
 - Checkout's button is "Continue to payment" again (`QuickieBuyerStore.paymentReady = true`).
 
-## Module 5 contract (Order Management)
+## Module 5 contract (Order Management, connected 2026-11-30)
 
-What `frontend/js/stall-orders-store.js` expects. Emman: confirm or tell Ken what to change.
+The back end's record is `api/order-management/` (Emmanuel, Cycle 5). `frontend/js/stall-orders-store.js` and `frontend/js/stall-orders.js` follow it.
 
-- Stall clients read their own stall's orders (RLS) with `profiles(full_name)` for the buyer name and `order_items(quantity, unit_price, food_items(name))`.
-- New `orders` columns: `ready_at`, `claim_deadline`, `voided_at` (plus `paid_at` from module 4, `completed_at` already listed).
-- **`set_order_status(p_order_id uuid, p_status text)`**: only `ongoing → preparing` and `preparing → ready`, only for the caller's stall. When moving to `ready`, set `ready_at = now()` and `claim_deadline = greatest(ready_at, pickup_time) + grace period` (grace period from `settings.grace_period_minutes`).
-- **`complete_order(p_order_id uuid, p_proof text, p_cash_received boolean)`**: order must be the caller's stall and `ready`; `p_proof` is either the full QR text `QUICKIE|<order_number>|<qr_token>` or the claim code (first 6 characters of `qr_token` without dashes, case-insensitive). If unpaid, `p_cash_received` must be true and the order becomes `paid_cash` with `paid_at`. Then `status = 'completed'`, `completed_at = now()`. Errors should mention `token`, `cash`, `void`, or `status`.
-- **`void_expired_orders()`**: for `ready` orders past `claim_deadline`, set `status = 'void'`, `voided_at = now()`, and add their `order_items` quantities back to `food_items.quantity`. Run it on a schedule (pg_cron, every minute); the page also calls it before listing.
+- Queue: `get-stall-orders` (newest first, 200 per page; the server voids expired Ready orders before answering). The page re-reads every 15 seconds, when the tab comes back, on Refresh, and when a countdown reaches zero. Search is by buyer name or order number only: claim codes are secret and never come to the stall's browser.
+- Start preparing / Mark ready: `set-order-status` (`ongoing → preparing → ready`). The server sets the claim deadline.
+- Claiming: every scanned QR text or typed claim code goes to `find-order-by-token` (POST). Nothing is matched in the browser. Complete stays off until the server has found the order, the order is the one selected (when one was), and it is Ready. A newer scan, a new code or closing the dialog makes older answers stale and ignored. The server's copy of the order replaces the list's copy; "I received ₱X in cash" stays ticked only if it is the same unpaid order.
+- Complete: `complete-order` with the original proof and `cash_received` (true only for unpaid orders the stall ticked). If the answer is lost, the page re-reads the queue and treats the order as done if it is now Completed (repeating is safe on the server).
+- Errors shown: `INVALID_PROOF`, `AMBIGUOUS_CODE` (scan the full QR instead), `PROOF_MISMATCH`, `ORDER_VOID`, `ORDER_STATUS_CHANGED`, `CASH_REQUIRED`, `INVALID_STATUS`, `ORDER_NOT_FOUND`, `STALL_NOT_FOUND`, session ended, account deactivated.
+- The Sales report's `listOrdersSince` stays "not connected" until Cycle 7.
 
 ## Module 6 contract (Order Tracking and History)
 

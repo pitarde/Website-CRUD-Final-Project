@@ -50,7 +50,7 @@
   function matchesQuery(o) {
     var q = state.query.trim().toLowerCase();
     if (!q) return true;
-    return (o.buyerName + ' ' + o.number + ' ' + store.claimCode(o.qrToken)).toLowerCase().indexOf(q) !== -1;
+    return (o.buyerName + ' ' + o.number).toLowerCase().indexOf(q) !== -1; // claim codes are secret: the server checks them, not the list
   }
 
   function visibleOrders() {
@@ -164,7 +164,6 @@
 
   $('refresh').addEventListener('click', function () { load(true); });
   setInterval(function () { if (!document.hidden) load(); }, 15000);
-  window.addEventListener('storage', function (event) { if (event.key === 'quickie.preview.db') load(); }); // buyer tab placed an order
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
 
   /* ---------- Tabs, search, stats ---------- */
@@ -244,12 +243,15 @@
 
   var claim = $('claim-dialog');
   var claimState = { order: null, verified: false, cashOk: false, proof: '', scanner: null };
+  var lookupSeq = 0; // a newer scan, a new order or closing the dialog makes older lookups stale
   var completeBtn = $('complete-button');
   var scanStatus = $('scan-status');
 
   function setScanStatus(kind, text) {
     scanStatus.className = 'scan-status' + (kind ? ' is-' + kind : '');
     scanStatus.textContent = text || '';
+    // On small phones the result can sit under the pinned buttons: bring it into view.
+    if (kind && scanStatus.scrollIntoView) scanStatus.scrollIntoView({ block: 'nearest' });
   }
 
   function stopCamera() {
@@ -262,7 +264,7 @@
     completeBtn.disabled = !(claimState.order && claimState.verified && claimState.cashOk);
   }
 
-  function paintClaimOrder() {
+  function paintClaimOrder(keepCash) {
     var o = claimState.order;
     var hasOrder = Boolean(o);
     $('claim-order').hidden = !hasOrder;
@@ -282,14 +284,15 @@
       claimState.cashOk = true;
       $('pay-box').innerHTML = '<p class="pay-ok">✓ ' + (o.paymentStatus === 'paid_online' ? 'Paid online' : 'Paid in cash') + '. Nothing to collect.</p>';
     } else {
-      claimState.cashOk = false;
+      claimState.cashOk = Boolean(keepCash); // kept only when the same unpaid order is refreshed
       $('pay-box').innerHTML = '<p class="pay-collect">Collect <strong>' + money(o.total) + '</strong> in cash.</p>' +
-        '<label class="check-line"><input type="checkbox" id="cash-received"><span class="box" aria-hidden="true"></span>I received ' + money(o.total) + ' in cash</label>';
+        '<label class="check-line"><input type="checkbox" id="cash-received"' + (claimState.cashOk ? ' checked' : '') + '><span class="box" aria-hidden="true"></span>I received ' + money(o.total) + ' in cash</label>';
       $('cash-received').addEventListener('change', function (e) { claimState.cashOk = e.target.checked; syncComplete(); });
     }
   }
 
   function openClaim(order) {
+    lookupSeq++;
     claimState = { order: order || null, verified: false, cashOk: false, proof: '', scanner: null };
     $('claim-error').textContent = '';
     $('claim-code').value = '';
@@ -302,43 +305,45 @@
 
   $('scan-any').addEventListener('click', function () { openClaim(null); });
   claim.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { claim.close(); }); });
-  claim.addEventListener('close', stopCamera);
+  claim.addEventListener('close', function () { lookupSeq++; stopCamera(); claimState.proof = ''; });
 
-  // A scanned QR text or typed code arrives here.
+  // A scanned QR text or typed code arrives here. The server always checks it (find-order-by-token);
+  // nothing is matched in the browser, and Complete stays off until the server has found the order.
   function handleProof(text) {
-    var o = claimState.order;
-    if (o && store.tokenMatches(o, text)) {
-      claimState.verified = true;
-      claimState.proof = text;
-      stopCamera();
-      setScanStatus('ok', '✓ Verified: this is ' + o.buyerName + '’s order ' + o.number + '.');
-      syncComplete();
-      (completeBtn.disabled ? (claim.querySelector('#cash-received') || completeBtn) : completeBtn).focus();
-      return;
-    }
+    var selected = claimState.order;
+    var seq = ++lookupSeq;
+    claimState.verified = false;
+    claimState.proof = '';
+    syncComplete();
+    setScanStatus('', 'Checking the code…');
     store.findByToken(text).then(function (match) {
+      if (seq !== lookupSeq) return; // a newer scan started or the dialog closed
       if (!match) {
         setScanStatus('bad', 'This code isn’t for any order at your stall. Ask the buyer to open the right order.');
         return;
       }
-      if (o) {
-        setScanStatus('bad', 'This QR is for ' + match.number + ' (' + match.buyerName + '), not ' + o.number + '.');
+      if (selected && match.id !== selected.id) {
+        setScanStatus('bad', 'This QR is for ' + match.number + ' (' + match.buyerName + '), not ' + selected.number + '.');
         return;
       }
       if (match.status !== 'ready') {
         var why = { ongoing: 'is new. Start preparing it first.', preparing: 'is still preparing. Mark it ready first.', completed: 'was already claimed.', void: 'was voided after its claim deadline.', cancelled: 'was cancelled by the buyer.' };
-        setScanStatus('bad', match.number + ' ' + why[match.status]);
+        setScanStatus('bad', match.number + ' ' + (why[match.status] || 'can’t be claimed right now.'));
         return;
       }
-      // Scanned from "Scan buyer QR": switch the dialog to that order, already verified.
       stopCamera();
-      claimState.order = findOrder(match.id) || match;
+      // Use the server's copy: its status and payment may have changed since the list loaded.
+      var sameUnpaid = selected && selected.id === match.id && selected.paymentStatus === 'unpaid' && match.paymentStatus === 'unpaid';
+      claimState.order = match;
       claimState.verified = true;
       claimState.proof = text;
-      paintClaimOrder();
-      setScanStatus('ok', '✓ Found and verified ' + match.number + ' for ' + match.buyerName + '.');
+      paintClaimOrder(sameUnpaid && claimState.cashOk);
+      setScanStatus('ok', selected ? '✓ Verified: this is ' + match.buyerName + '’s order ' + match.number + '.' : '✓ Found and verified ' + match.number + ' for ' + match.buyerName + '.');
       syncComplete();
-      (claim.querySelector('#cash-received') || completeBtn).focus();
+      (completeBtn.disabled ? (claim.querySelector('#cash-received') || completeBtn) : completeBtn).focus();
+    }).catch(function (error) {
+      if (seq !== lookupSeq) return;
+      setScanStatus('bad', error.message || 'The code couldn’t be checked. Try again.');
     });
   }
 
@@ -353,6 +358,15 @@
       setScanStatus('bad', message);
       $('claim-code').focus();
     });
+  });
+
+  $('claim-code').addEventListener('input', function () {
+    if (!claimState.verified) return;
+    lookupSeq++;
+    claimState.verified = false;
+    claimState.proof = '';
+    setScanStatus('', 'Press Check to verify the new code.');
+    syncComplete();
   });
 
   $('code-form').addEventListener('submit', function (e) {
@@ -373,9 +387,16 @@
       ui.toast(o.number + ' completed. Give ' + o.buyerName + ' their order.', 'success');
       return load();
     }).catch(function (error) {
-      $('claim-error').textContent = error.message || 'The order could not be completed. Try again.';
-      syncComplete();
-      return load();
+      return load().then(function () {
+        var now = findOrder(o.id);
+        if (error.code === 'uncertain' && now && now.status === 'completed') { // it went through; the answer was lost
+          claim.close();
+          ui.toast(o.number + ' completed. Give ' + o.buyerName + ' their order.', 'success');
+          return;
+        }
+        $('claim-error').textContent = error.message || 'The order could not be completed. Try again.';
+        syncComplete();
+      });
     }).then(function () { completeBtn.textContent = 'Complete order'; });
   });
 
