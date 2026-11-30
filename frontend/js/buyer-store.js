@@ -318,8 +318,43 @@
     };
   }
 
-  // The direct-table code above predates the Edge Functions rule (notes/api/README.md); it is replaced module by module.
-  var store = auth.usesSupabase ? auth.notConnected(Object.assign({}, preview, supabaseStore)) : preview;
+  /* ---------- Cycle 2 Edge Functions: browsing stalls and menus (notes/api/stall-menu/) ---------- */
+
+  function catalogError(message) {
+    return function (err) {
+      throw new OrderError('network', err && err.code === 'UNAUTHORIZED' ? 'Your session has ended. Sign in again.' : message);
+    };
+  }
+
+  var catalogApi = {
+    listStalls: function () {
+      return auth.callList('get-stalls').then(function (rows) {
+        return rows.map(function (r) {
+          return { id: r.id, name: r.name, tagline: r.tagline || '', prepMin: r.prep_min, prepMax: r.prep_max, isOpen: r.is_open };
+        });
+      }, catalogError('Stalls could not be loaded. Check your connection and try again.'));
+    },
+
+    // Every active stall's menu (archived items are already left out by the server).
+    listItems: function () {
+      return auth.callList('get-stalls').then(function (stalls) {
+        return Promise.all(stalls.map(function (s) {
+          return auth.callList('get-food-items?stall_id=' + encodeURIComponent(s.id));
+        }));
+      }).then(function (menus) {
+        return [].concat.apply([], menus).filter(function (r) { return !r.is_archived; }).map(function (r) {
+          return {
+            id: r.id, stallId: r.stall_id, name: r.name, category: r.category || 'Others', description: r.description || '',
+            price: Number(r.price), quantity: r.quantity, imageUrl: r.image_url
+          };
+        });
+      }, catalogError('Menus could not be loaded. Check your connection and try again.'));
+    }
+  };
+
+  // Browsing uses Cycle 2. Ordering, payment and tracking (Cycles 3, 4, 6) are not connected yet; the
+  // direct-table code above predates the Edge Functions rule and is replaced when those cycles are documented.
+  var store = Object.assign(auth.notConnected(Object.assign({}, preview, supabaseStore)), catalogApi);
 
   window.QuickieBuyerStore = {
     listStalls: store.listStalls,

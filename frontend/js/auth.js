@@ -250,22 +250,35 @@
   }
 
   /*
-   * Shows a protected page only after the server confirms the session, the account is active, and the role fits.
-   * role: 'admin' | 'stall' | 'buyer', or null for pages every role may open (Your account).
-   * Resolves with the current profile; otherwise redirects.
+   * Protects a role page (role: 'admin' | 'stall' | 'buyer', or null for pages every role may open).
+   *
+   * Moving between pages: the account was already checked on an earlier page and its profile is cached,
+   * so the page shows at once and the server check runs in the background. If the server says the session
+   * has ended, the account is deactivated or the role changed, the visitor is sent away. The page's data is
+   * safe either way: every Edge Function checks the token itself.
+   * First page after opening the site (no cached profile): the page stays hidden behind
+   * "Checking your account…" until the server answers.
+   * Resolves with the server's profile; otherwise redirects.
    */
   function guardPage(role, basePath) {
     var base = basePath === undefined ? '../' : basePath;
     var body = document.body;
-    body.classList.add('is-checking');
-    var check = document.createElement('p');
-    check.className = 'auth-check';
-    check.setAttribute('role', 'status');
-    check.textContent = 'Checking your account…';
-    body.insertBefore(check, body.firstChild);
-    body.hidden = false;
+    var cached = getSession();
+    var instant = Boolean(cached && (!role || cached.role === role));
+    var check = null;
 
-    function done() { body.classList.remove('is-checking'); check.remove(); }
+    if (instant) {
+      body.hidden = false;
+      showCycleNotice(base);
+    } else {
+      body.classList.add('is-checking');
+      check = document.createElement('p');
+      check.className = 'auth-check';
+      check.setAttribute('role', 'status');
+      check.textContent = 'Checking your account…';
+      body.insertBefore(check, body.firstChild);
+      body.hidden = false;
+    }
 
     return getClient().then(function (sb) {
       return sb.auth.getSession().then(function (r) {
@@ -275,22 +288,26 @@
     }).then(function (profile) {
       if (profile.is_active === false) throw new AuthError('inactive');
       if (!ROLE_HOME[profile.role]) throw new AuthError('no-role');
-      var cached = getSession();
       var fresh = sessionFrom(profile);
       saveSession(fresh);
       if (role && profile.role !== role) {
         window.location.replace(homeFor(profile.role, base));
-        return new Promise(function () {}); // stay hidden while the browser leaves
+        return new Promise(function () {}); // leaving the page
       }
       if (cached && cached.fullName !== fresh.fullName) {
         document.querySelectorAll('[data-account-name]').forEach(function (el) { el.textContent = fresh.fullName; });
       }
-      done();
-      showCycleNotice(base);
+      if (check) {
+        body.classList.remove('is-checking');
+        check.remove();
+        showCycleNotice(base);
+      }
       return profile;
     }).catch(function (e) {
       var err = asAuthError(e);
       if (err.code === 'network') {
+        // Already showing: keep the page; its own data calls report the connection problem.
+        if (!check) return null;
         check.className = 'auth-check is-error';
         check.setAttribute('role', 'alert');
         check.innerHTML = 'Your account couldn’t be checked because Quickie can’t be reached. <button type="button">Try again</button>';
@@ -301,6 +318,46 @@
       signOut(base, err.code);
       return new Promise(function () {});
     });
+  }
+
+  /*
+   * Calls one of Emmanuel's Edge Functions (notes/api/api-standards.md) and returns its `data`.
+   * Failures reject with an Error carrying `status` (HTTP), `code` (e.g. CONFLICT, ITEM_NOT_FOUND) and the server's message.
+   * name may include a query string, e.g. 'get-food-items?stall_id=…'. body may be an object (JSON) or FormData.
+   */
+  function callFunction(name, method, body) {
+    var options = { method: method || 'GET' };
+    if (body !== undefined) options.body = body;
+    return getClient().then(function (sb) {
+      return sb.functions.invoke(name, options);
+    }).then(function (res) {
+      if (!res.error && res.data && res.data.success) return res.data.data;
+      var ctx = res.error && res.error.context;
+      var read = ctx && typeof ctx.json === 'function' ? ctx.json().catch(function () { return null; }) : Promise.resolve(res.data);
+      return read.then(function (detail) {
+        var e = new Error((detail && detail.message) || (res.error && res.error.message) || 'Request failed');
+        e.status = ctx && ctx.status;
+        e.code = (detail && detail.error && detail.error.code) || (e.status === 401 ? 'UNAUTHORIZED' : 'NETWORK');
+        throw e;
+      });
+    }, function (err) {
+      var e = new Error((err && err.message) || 'Quickie can’t be reached.');
+      e.code = err && err.code === 'not-configured' ? 'NOT_CONFIGURED' : 'NETWORK';
+      throw e;
+    });
+  }
+
+  /* Reads every page of a list endpoint (limit/offset, 1000 per page). */
+  function callList(name) {
+    var all = [];
+    var sep = name.indexOf('?') === -1 ? '?' : '&';
+    function page(offset) {
+      return callFunction(name + sep + 'limit=1000&offset=' + offset, 'GET').then(function (rows) {
+        all = all.concat(rows || []);
+        return rows && rows.length === 1000 ? page(offset + 1000) : all;
+      });
+    }
+    return page(0);
   }
 
   /*
@@ -317,19 +374,25 @@
   }
 
   // Role pages (body[data-role]) say up front that only sign-in and the account page are live.
+  // A page sets data-connected="full" when all of it works, or data-notice="…" to say which part is still to come.
   function showCycleNotice(base) {
     var main = document.getElementById('main');
-    if (!main || !document.body.dataset.role || main.querySelector('.cycle-notice')) return;
+    var body = document.body;
+    if (!main || !body.dataset.role || body.dataset.connected === 'full' || main.querySelector('.cycle-notice')) return;
     var p = document.createElement('p');
     p.className = 'cycle-notice';
     p.setAttribute('role', 'note');
-    p.innerHTML = '<strong>Back end in progress.</strong> Sign-in and <a href="' + base + 'account.html">Your account</a> are connected. ' +
+    var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    p.innerHTML = body.dataset.notice ? '<strong>Back end in progress.</strong> ' + esc(body.dataset.notice) :
+      '<strong>Back end in progress.</strong> Sign-in and <a href="' + base + 'account.html">Your account</a> are connected. ' +
       'This page’s data comes in a later development cycle, so it shows no data yet.';
     main.insertBefore(p, main.firstChild);
   }
 
   window.QuickieAuth = {
     notConnected: notConnected,
+    callFunction: callFunction,
+    callList: callList,
     signIn: signIn,
     signUp: signUp,
     signOut: signOut,

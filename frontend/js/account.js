@@ -36,7 +36,7 @@
 
   // Fill from the cache at once; guardPage replaces it with the server's copy.
   paint({ full_name: cached.fullName, username: cached.username, role: cached.role });
-  auth.guardPage(null, '').then(paint);
+  auth.guardPage(null, '').then(function (profile) { if (profile) paint(profile); });
 
   /* ---------- Name ---------- */
 

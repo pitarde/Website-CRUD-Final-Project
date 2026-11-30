@@ -83,6 +83,7 @@
       ui.paintStall(stall);
       ui.toast('Stall profile saved.', 'success');
     }).catch(function (err) {
+      if (err.code === 'CONFLICT') { setError(err.message); nameInput.focus(); return; } // name taken: show it next to the field
       ui.toast(err.message || 'Your stall could not be updated. Try again.', 'error');
     }).then(function () {
       save.textContent = 'Save changes';

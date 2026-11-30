@@ -61,21 +61,21 @@ The back end's own record is in `api/` (`api/authentication/supabase-auth.md`, `
 - `role` decides the redirect: `admin/index.html`, `stall/index.html`, `buyer/index.html`.
 - Wrong username or password → one generic message.
 - Client-side role checks are only for navigation; the back end enforces role and active status.
-- **Protected pages** (`QuickieAuth.guardPage`): every Admin, Stall and Buyer page, and Your account, stays hidden behind "Checking your account…" until `auth.getSession()` has a session and `get-profile` confirms an active account with the right role. No session or 401 → login with "Your session has ended"; 403 → "deactivated"; wrong role → that role's own dashboard. The cached `quickie.session` copy is for navigation only.
+- **Protected pages** (`QuickieAuth.guardPage`): every Admin, Stall and Buyer page, and Your account, checks the session and `get-profile` on every load. Moving between pages (profile already cached from sign-in) the page shows at once and the check runs in the background; only a first visit with no cached profile waits behind "Checking your account…". No session or 401 → login with "Your session has ended"; 403 → "deactivated"; wrong role → that role's own dashboard. Data stays protected because every Edge Function checks the token itself.
 - **Keep me signed in:** the Supabase session is stored in `localStorage` when ticked, otherwise in `sessionStorage` (ends when the browser closes).
 - **Your account** (`frontend/account.html`, opened from the name in each header): edit full name via `update-profile` (`PATCH`, `{ full_name }`), change password via `auth.updateUser({ password })`, sign out via `auth.signOut()`.
 - Front end connected on 2026-11-30: `js/config.js` holds the project URL and the publishable key (public by design). The demo accounts and preview hints were removed.
 
-## Module 2 contract (Stall and Menu Management)
+## Module 2 contract (Stall and Menu Management, connected 2026-11-30)
 
-What `frontend/js/stall-store.js` expects. Emman: confirm or tell Ken what to change.
+The back end's record is `api/stall-menu/` (Emmanuel, Cycle 2). `frontend/js/stall-store.js` follows it; this section only lists how the front end uses it.
 
-- `stalls`: the signed-in Stall Client's stall is the row where `owner_id = auth.uid()`. The page updates `name` and `is_open`.
-- `food_items`: listed by `stall_id`, newest first. The page inserts and updates `name, description, price, quantity, image_url, is_archived`. Archive and restore only flip `is_archived`; nothing is hard-deleted.
-- Storage bucket `food-images` (public read). Photos are uploaded as JPEG to `<stall_id>/<uuid>.jpg`, resized to at most 1000 px.
-- RLS: a Stall Client can read and update only their own stall, and insert, read, and update only that stall's food items. Buyers and everyone else can read stalls and non-archived items.
-- Rules shown in the UI: price ₱1.00 to ₱9,999.99 with at most 2 decimals; quantity is a whole number 0 to 999; name up to 60 characters; description up to 160; stall name 2 to 40.
-- **Low stock** = 1 to 5 left (front-end display rule, `LOW_STOCK_LIMIT` in `stall-store.js`). **Sold out** = 0.
+- Stall pages: `get-stall` (own stall), `update-stall` (name, tagline, prep time sent as a pair, Open/Closed), `get-food-items` (own menu, includes archived), `create-food-item`, `update-food-item`, `archive-food-item` (archive and restore), `upload-food-image` (FormData `file`, a JPEG resized to at most 1000 px; the returned `image_url` is then saved on the item). No stall or owner id is sent for writes.
+- Buyer browsing (`frontend/js/buyer-store.js`): `get-stalls`, then `get-food-items?stall_id=…` for each stall. Placing orders stays "not connected" until Cycle 3.
+- Lists are read page by page (`limit=1000&offset=…`) through `QuickieAuth.callList`. Every call goes through `QuickieAuth.callFunction`, which returns `data` or throws with the HTTP status and the error `code`; the store turns codes into messages (for example CONFLICT → "Another stall already uses that name", shown next to the name field).
+- Rules shown in the UI match the API: price ₱1.00 to ₱9,999.99 with at most 2 decimals; quantity a whole number 0 to 999; food name up to 60 characters; description up to 160; stall name 2 to 40 (the tagline field allows 40, the API 120). A photo is required when adding an item (front-end rule; the API allows none).
+- **Low stock** = 1 to 5 left, **Sold out** = 0 (derived in the UI, `LOW_STOCK_LIMIT` in `stall-store.js`).
+- Stall Overview, Menu and Settings are fully connected (no "Back end in progress" note). Orders and Sales report keep the note until Cycles 5 and 7.
 
 ## Module 3 contract (Ordering)
 

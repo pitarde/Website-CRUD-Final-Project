@@ -79,13 +79,15 @@ Workflow (agreed 2026-11-30):
 | 2026-11-30 | Cycle 1 front end connected to Supabase IT412: login, sign-up, page guard on every protected page, Your account (edit name, change password), sign out. Demo accounts and preview hints removed; modules 2–9 show "Back end in progress" instead of sample data | Done, needs black-box testing |
 | — | Cycle 1 black-box tests with real accounts (Google Doc → Testing → Cycle 1): buyer sign-up, duplicate sign-up, valid and invalid login, profile update, password change, logout and protected-page access | **Ken and Emman** |
 | — | Decide: Edge Functions for all data (Emman's API record) or direct reads + RLS (Module 2–9 contracts). See `03-decisions-log.md`, 2026-11-30 | **Ken and Emman** |
-| — | Module 2 back end: `stalls`, `food_items` (+ `description`, `updated_at`), `food-images` bucket, RLS (see `02-modules-plan.md`, Module 2 contract) | Emman |
+| 2026-11-30 | Module 2 back end: 8 Edge Functions (`api/stall-menu/`) | Done (Emman) |
+| 2026-11-30 | Module 2 front end connected: Stall Overview, Menu (add with photo, edit, archive, restore), Settings, Open/Closed; buyer stall and menu browsing | Done, needs black-box testing with a Stall Client account |
+| — | Cycle 2 black-box tests (Google Doc → Testing → Cycle 2). Needs one Stall Client account with an active stall, made by Emman (no admin endpoint yet) | **Ken and Emman** |
 | — | Invite Emmanuel as a GitHub collaborator | **User to do** |
 | — | Screenshot of Website section | After development |
 
 ## Running the front end locally
 
-Use the **Live Server** extension in VS Code: open the project folder, click **Go Live** in the status bar, then open http://127.0.0.1:5500/frontend/index.html. Live Server asks the browser to check for new files on every load, so a reload shows the latest version. Run only one server on port 5500; if a page still looks old, press Ctrl+Shift+R once.
+Use the **Live Server** extension in VS Code: open the project folder, click **Go Live** in the status bar, and http://127.0.0.1:5500/ opens the login page. This needs `.vscode/settings.json` with `"liveServer.settings.root": "/frontend"` (the `.vscode` folder is not in Git, so each of us adds it once). Without it, Live Server shows a file list; then open http://127.0.0.1:5500/frontend/index.html instead. Live Server asks the browser to check for new files on every load, so a reload shows the latest version. Run only one server on port 5500; if a page still looks old, press Ctrl+Shift+R once.
 
 The site is connected to Supabase IT412 (`frontend/js/config.js`). There are no demo accounts; sign in with a real account.
 
