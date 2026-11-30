@@ -88,16 +88,21 @@ The back end's record is `api/ordering/` (Emmanuel, Cycle 3). `frontend/js/buyer
 - Pickup time: today, at least **11** minutes from now (the server needs 10; one more covers the trip).
 - After checkout, `buyer/payment.html?orders=<ids>` reads `get-orders?ids=…` and shows a read-only **Order placed · pay cash on pickup** page (order numbers, items, totals, "Back to stalls"). The payment choice, simulated online payment, QR codes and claim codes return with Cycle 4 (`QuickieBuyerStore.paymentReady` switches the page back).
 
-## Module 4 contract (Payment)
+## Module 4 contract (Payment): what the front end needs (for Emmanuel's Cycle 4)
 
-What `frontend/js/buyer-store.js` (`getOrders`, `setPaymentMode`, `payOnline`) expects. Emman: confirm or tell Ken what to change.
+Written by Ken's side on 2026-11-30 while Cycle 4 is being built. It lists what `buyer/payment.html` already does in its design, so the Edge Functions can match it. Emmanuel's `api/payment/` docs win where they differ; the front end will follow them.
 
-- `place_orders` (module 3) is called with `p_payment_mode = 'cash'`; the buyer picks the final method on the payment page.
-- Buyers read their own orders with `stalls(name)` and `order_items(quantity, unit_price, food_items(name))`, plus `qr_token`. RLS: a buyer reads only orders where `buyer_id = auth.uid()`.
-- Changing method: the page updates `payment_mode` on the buyer's own orders where `payment_status = 'unpaid'` and `status = 'ongoing'`. RLS must allow exactly that update and nothing else for buyers.
-- **Postgres function `simulate_online_payment(p_order_ids uuid[])`**: for the caller's own orders that are not cancelled or void, set `payment_mode = 'online'`, `payment_status = 'paid_online'`, and a `paid_at` time. No money moves; it is a simulation.
-- `orders` gets a `paid_at` column (when payment was recorded; also set by the stall for cash in module 5).
-- Each order's QR code encodes `QUICKIE|<order_number>|<qr_token>`. The stall's scanner (module 5) looks up the order by `qr_token`.
+**The page today:** after checkout, `payment.html?orders=<ids>` shows the orders, lets the buyer pick **Cash upon claiming** or **Pay online (simulated)**, then shows a confirmation with **one QR code per order** and a 6-character **claim code** under it. Until Cycle 4 exists it shows a read-only "Order placed" page (`QuickieBuyerStore.paymentReady = false`).
+
+What the page needs:
+
+1. **Read the orders with their QR token.** Either `get-orders` returns `qr_token` from Cycle 4 on, or a new function does. The page builds the QR text as `QUICKIE|<order_number>|<qr_token>` and the claim code as the first 6 characters of `qr_token` without dashes, upper-cased (module 5's stall scanner accepts either). If Emmanuel prefers the server to return the QR text or the claim code instead, the page can use those.
+2. **Choose cash** for orders just placed (they start as cash/unpaid): no server call is needed if nothing changes. Switching an order **from online back to cash** is only needed if an order was set to online and not yet paid.
+3. **Pay online (simulated)** for one or more of the buyer's own orders in one step (a multi-stall checkout pays all its orders together). Result: `payment_mode = 'online'`, `payment_status = 'paid_online'`, `paid_at` set. Only the buyer's own orders that are `ongoing` and `unpaid`; no real money moves. It should be safe to press twice (paying an already-paid order returns it unchanged, not an error).
+4. **Errors the page shows:** order not found or not yours; already paid; no longer Ongoing (preparing, ready, cancelled, void), so the method can't change; session ended; account deactivated.
+5. **Return the updated orders** in the same shape as `get-orders` (with `qr_token`), so the confirmation can draw the QR codes straight away.
+
+Not needed in Cycle 4: refunds, real gateways (GCash, Maya), receipts.
 
 ## Module 5 contract (Order Management)
 

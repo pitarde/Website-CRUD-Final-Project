@@ -70,10 +70,10 @@ Workflow (agreed 2026-11-30):
 | — | Module 6 back end: `cancel_order` function; buyer reads own orders with stall prep time (see `02-modules-plan.md`, Module 6 contract) | Emman |
 | — | Test the QR camera scan on a real device (pane blocks cameras; needs `localhost` or an `https://` host) | **Ken to do** |
 | — | Module 5 back end: `set_order_status`, `complete_order`, `void_expired_orders` (scheduled), `ready_at` / `claim_deadline` / `voided_at` columns (see `02-modules-plan.md`, Module 5 contract) | Emman |
-| — | Module 4 back end: `simulate_online_payment` function, buyer can update `payment_mode` on own unpaid Ongoing orders (see `02-modules-plan.md`, Module 4 contract) | Emman |
+| — | Module 4 (Payment): front-end needs written in `02-modules-plan.md` → Module 4 contract; waiting for `api/payment/` docs | Emman working |
 | 2026-11-30 | Module 3 back end: `place-orders`, `get-orders` (`api/ordering/`) | Done (Emman) |
 | 2026-11-30 | Module 3 front end connected: checkout places real orders (one per stall, stock reserved, safe retry), read-only "Order placed" page | Done, needs black-box testing |
-| — | Cycle 3 black-box tests (Google Doc → Testing): needs a Buyer, one open stall with stocked items, and a second open stall for the multi-stall test | **Ken and Emman** |
+| 2026-11-30 | Cycle 3 (Ordering) tested and done by Ken and Emman | Done |
 | 2026-11-29 | Google Doc updated for category, tagline, prep time: Architecture tab (modules, CRUD matrix, data model, a business rule) and paper (a specific objective, System Features) | Done |
 | 2026-11-30 | Sign-up page (`frontend/signup.html`): buyers create an account (full name, username, password) and go straight to the buyer page; username suggested from the name; taken usernames refused | Done, preview mode |
 | 2026-11-30 | Front end aligned with Emman's Cycle 1 auth API: username rule (3–32, `_` `-`, no dots), login reads the profile via `get-profile` | Done, tested in preview and against a mock Supabase client |
