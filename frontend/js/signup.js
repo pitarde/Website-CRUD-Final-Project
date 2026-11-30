@@ -23,13 +23,11 @@
 
   var MESSAGES = {
     taken: 'That username is already taken. Try another one, for example by adding a number.',
-    network: 'Your account couldn’t be created because Quickie can’t be reached. Check your internet connection and try again.'
+    network: 'Your account couldn’t be created because Quickie can’t be reached. Check your internet connection and try again.',
+    'weak-password': 'That password isn’t accepted. Use at least 8 characters and avoid common passwords.',
+    'not-configured': 'Quickie isn’t connected to its back end yet (the Supabase key is missing in js/config.js). Ask the developers.'
   };
 
-  if (!auth.usesSupabase) {
-    $('preview-note').hidden = false;
-    $('preview-note').textContent = 'Preview mode (back end not connected). The account is saved in this browser only.';
-  }
 
   function setFieldError(input, message) {
     $(input.id + '-error').textContent = message;
@@ -123,7 +121,12 @@
           username.focus();
           return;
         }
-        setStatus('error', MESSAGES.network);
+        if (code === 'weak-password') {
+          setFieldError(password, MESSAGES['weak-password']);
+          password.focus();
+          return;
+        }
+        setStatus('error', MESSAGES[code] || MESSAGES.network);
       });
   });
 })();

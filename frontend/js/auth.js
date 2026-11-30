@@ -1,14 +1,17 @@
 /*
- * Quickie authentication helper (window.QuickieAuth).
+ * Quickie authentication (window.QuickieAuth), Module 1.
  *
- * One login page for every role. signIn() checks the username and password, reads the
- * account's role, and the caller sends the user to that role's home page.
- * Role checks here only control navigation; Supabase Row Level Security protects the data.
+ * Follows Emmanuel's Cycle 1 API record (notes/api/authentication/):
+ * - Supabase Auth for sign-up, sign-in, password change and sign-out (username -> <username>@quickie.local).
+ * - The get-profile and update-profile Edge Functions for the account's profile. No direct table access.
+ * - The Supabase session is the source of truth. The cached copy in quickie.session only speeds up navigation;
+ *   every protected page calls guardPage(), which checks the session and the profile on the server.
  */
 (function () {
   'use strict';
 
-  var SESSION_KEY = 'quickie.session';
+  var SESSION_KEY = 'quickie.session';   // cached profile for navigation only
+  var REMEMBER_KEY = 'quickie.remember'; // '1' keeps the Supabase session in localStorage
   var SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
   var ROLE_HOME = {
     admin: 'admin/index.html',
@@ -17,16 +20,39 @@
   };
   var ROLE_LABEL = { admin: 'Administrator', stall: 'Stall Client', buyer: 'Buyer' };
 
+  // Same rule as the back end's registration trigger: 3 to 32 characters, starts with a letter or number,
+  // then letters, numbers, underscores or hyphens.
+  var USERNAME_RULE = /^[a-z0-9][a-z0-9_-]{2,31}$/;
+  var PASSWORD_MIN = 8;
+
   var config = window.QUICKIE_CONFIG || {};
   var usesSupabase = Boolean(config.supabaseUrl && config.supabaseAnonKey);
   var clientPromise = null;
 
   function AuthError(code, message) {
     this.name = 'AuthError';
-    this.code = code; // invalid | inactive | no-role | network | taken (sign-up)
+    // invalid | inactive | no-role | network | taken | not-configured | signed-out | weak-password | reauth
+    this.code = code;
     this.message = message || code;
   }
   AuthError.prototype = Object.create(Error.prototype);
+
+  function emailFor(username) { return username + '@' + (config.usernameEmailDomain || 'quickie.local'); }
+  function remembered() { return window.localStorage.getItem(REMEMBER_KEY) === '1'; }
+
+  /* ---------- Supabase client ---------- */
+
+  // "Keep me signed in": the Supabase session lives in localStorage when remembered, otherwise in sessionStorage
+  // (gone when the browser closes). Reads check both so an existing session is always found.
+  var authStorage = {
+    getItem: function (key) { return window.sessionStorage.getItem(key) || window.localStorage.getItem(key); },
+    setItem: function (key, value) {
+      var keep = remembered();
+      (keep ? window.localStorage : window.sessionStorage).setItem(key, value);
+      (keep ? window.sessionStorage : window.localStorage).removeItem(key);
+    },
+    removeItem: function (key) { window.sessionStorage.removeItem(key); window.localStorage.removeItem(key); }
+  };
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -39,20 +65,28 @@
   }
 
   function getClient() {
+    if (!usesSupabase) return Promise.reject(new AuthError('not-configured'));
     if (!clientPromise) {
       clientPromise = (window.supabase ? Promise.resolve() : loadScript(SUPABASE_CDN)).then(function () {
-        return window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+        return window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+          auth: { storage: authStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+        });
       });
       clientPromise.catch(function () { clientPromise = null; });
     }
     return clientPromise;
   }
 
-  function storage(remember) { return remember ? window.localStorage : window.sessionStorage; }
+  function asAuthError(error) {
+    return error instanceof AuthError ? error : new AuthError('network', error && error.message);
+  }
 
-  function saveSession(session, remember) {
-    storage(remember).setItem(SESSION_KEY, JSON.stringify(session));
-    storage(!remember).removeItem(SESSION_KEY);
+  /* ---------- Cached profile (navigation only) ---------- */
+
+  function saveSession(session) {
+    var keep = remembered();
+    (keep ? window.localStorage : window.sessionStorage).setItem(SESSION_KEY, JSON.stringify(session));
+    (keep ? window.sessionStorage : window.localStorage).removeItem(SESSION_KEY);
   }
 
   function getSession() {
@@ -71,129 +105,136 @@
     window.localStorage.removeItem(SESSION_KEY);
   }
 
-  function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function sessionFrom(profile) {
+    return { username: profile.username, fullName: profile.full_name, role: profile.role, signedInAt: new Date().toISOString() };
+  }
 
-  function signInWithSupabase(username, password) {
+  /* ---------- Profile (get-profile / update-profile Edge Functions) ---------- */
+
+  // Maps an Edge Function failure to an AuthError code using its HTTP status (see notes/api/api-standards.md).
+  function functionError(res) {
+    var status = res.error && res.error.context && res.error.context.status;
+    var code = status === 401 ? 'signed-out' : status === 403 ? 'inactive' : status === 404 ? 'no-role' : status === 400 ? 'invalid-input' : 'network';
+    return new AuthError(code, res.error && res.error.message);
+  }
+
+  function fetchProfile(sb) {
+    return sb.functions.invoke('get-profile', { method: 'GET' }).then(function (res) {
+      if (!res.error && res.data && res.data.success && res.data.data) return res.data.data;
+      throw functionError(res);
+    });
+  }
+
+  function updateProfile(fullName) {
+    return getClient().then(function (sb) {
+      return sb.functions.invoke('update-profile', { method: 'PATCH', body: { full_name: fullName } });
+    }).then(function (res) {
+      if (res.error || !res.data || !res.data.success) throw functionError(res);
+      var profile = res.data.data;
+      saveSession(sessionFrom(profile));
+      return profile;
+    }).catch(function (e) { throw asAuthError(e); });
+  }
+
+  function getProfile() {
+    return getClient().then(fetchProfile).catch(function (e) { throw asAuthError(e); });
+  }
+
+  /* ---------- Sign in / sign up ---------- */
+
+  function signIn(username, password, remember) {
+    var name = String(username || '').trim().toLowerCase();
     var sb;
+    window.localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0');
     return getClient().then(function (client) {
       sb = client;
-      return sb.auth.signInWithPassword({
-        email: username + '@' + (config.usernameEmailDomain || 'quickie.local'),
-        password: password
-      });
+      return sb.auth.signInWithPassword({ email: emailFor(name), password: password });
     }).then(function (result) {
       if (result.error) {
         var status = result.error.status;
         throw new AuthError(status === 400 || status === 401 ? 'invalid' : 'network', result.error.message);
       }
-      // The browser has no direct access to profiles; the get-profile Edge Function returns the caller's own row.
-      // See notes/api/authentication/get-profile.md.
-      return sb.functions.invoke('get-profile', { method: 'GET' }).then(function (res) {
-        if (!res.error && res.data && res.data.success) return res.data.data;
-        var status = res.error && res.error.context && res.error.context.status;
-        var code = status === 403 ? 'inactive' : status === 404 ? 'no-role' : 'network';
-        return sb.auth.signOut().then(function () { throw new AuthError(code, res.error && res.error.message); });
+      return fetchProfile(sb).catch(function (e) {
+        // Profile missing or account deactivated: don't leave a half signed-in session behind.
+        return sb.auth.signOut().catch(function () {}).then(function () { throw e; });
       });
     }).then(function (profile) {
-      return { fullName: profile.full_name, role: profile.role, isActive: profile.is_active !== false };
-    }).catch(function (error) {
-      if (error instanceof AuthError) throw error;
-      throw new AuthError('network', error && error.message);
-    });
-  }
-
-  function signInWithDemo(username, password) {
-    return wait(450).then(function () {
-      // Accounts the Administrator manages live in the preview database when the page loads it.
-      var list = window.QuickiePreviewDB ? window.QuickiePreviewDB.read().accounts : (config.demoAccounts || []);
-      var account = list.filter(function (a) {
-        return a.username === username && a.password === password;
-      })[0];
-      if (!account) throw new AuthError('invalid');
-      return { fullName: account.fullName, role: account.role, isActive: account.isActive !== false };
-    });
-  }
-
-  function signIn(username, password, remember) {
-    var name = String(username || '').trim().toLowerCase();
-    var attempt = usesSupabase ? signInWithSupabase(name, password) : signInWithDemo(name, password);
-    return attempt.then(function (profile) {
-      if (!profile.isActive || !ROLE_HOME[profile.role]) {
-        var code = profile.isActive ? 'no-role' : 'inactive';
-        var done = usesSupabase ? getClient().then(function (sb) { return sb.auth.signOut(); }) : Promise.resolve();
-        return done.then(function () { throw new AuthError(code); });
+      if (profile.is_active === false || !ROLE_HOME[profile.role]) {
+        var code = profile.is_active === false ? 'inactive' : 'no-role';
+        return sb.auth.signOut().catch(function () {}).then(function () { throw new AuthError(code); });
       }
-      var session = {
-        username: name,
-        fullName: profile.fullName,
-        role: profile.role,
-        signedInAt: new Date().toISOString(),
-        preview: !usesSupabase
-      };
-      saveSession(session, Boolean(remember));
+      var session = sessionFrom(profile);
+      saveSession(session);
       return session;
+    }).catch(function (e) { throw asAuthError(e); });
+  }
+
+  /* Buyer self sign-up. The back end always gives a new account the buyer role. */
+  function signUp(input) {
+    var fullName = String(input.fullName || '').trim().replace(/\s+/g, ' ');
+    var username = String(input.username || '').trim().toLowerCase();
+    var sb;
+    window.localStorage.setItem(REMEMBER_KEY, '0');
+    return getClient().then(function (client) {
+      sb = client;
+      return sb.auth.signUp({
+        email: emailFor(username),
+        password: input.password,
+        options: { data: { full_name: fullName } } // the trigger takes the username from the email and sets role 'buyer'
+      });
+    }).then(function (result) {
+      if (result.error) {
+        var msg = String(result.error.message || '').toLowerCase();
+        var taken = result.error.code === 'user_already_exists' || msg.indexOf('already') >= 0;
+        var weak = result.error.code === 'weak_password' || msg.indexOf('password') >= 0;
+        throw new AuthError(taken ? 'taken' : weak ? 'weak-password' : 'network', result.error.message);
+      }
+      if (!result.data.session) throw new AuthError('network', 'Email confirmation must be turned off for Quickie usernames.');
+      return fetchProfile(sb).catch(function () {
+        // The account exists; if the profile read fails, still continue as the buyer the trigger created.
+        return { username: username, full_name: fullName, role: 'buyer', is_active: true };
+      });
+    }).then(function (profile) {
+      var session = sessionFrom(profile);
+      saveSession(session);
+      return session;
+    }).catch(function (e) { throw asAuthError(e); });
+  }
+
+  /* ---------- Password ---------- */
+
+  function changePassword(newPassword) {
+    return getClient().then(function (sb) {
+      return sb.auth.updateUser({ password: newPassword });
+    }).then(function (result) {
+      if (!result.error) return;
+      var msg = String(result.error.message || '').toLowerCase();
+      var code = result.error.code === 'same_password' ? 'same-password' :
+        result.error.code === 'weak_password' || msg.indexOf('should be') >= 0 ? 'weak-password' :
+        result.error.code === 'reauthentication_needed' || msg.indexOf('reauth') >= 0 ? 'reauth' :
+        result.error.status === 401 ? 'signed-out' : 'network';
+      throw new AuthError(code, result.error.message);
+    }).catch(function (e) { throw asAuthError(e); });
+  }
+
+  /* ---------- Sign out and page guards ---------- */
+
+  /* Path from the current page to a role's home page. basePath is '' at the site root, '../' inside a role folder. */
+  function homeFor(role, basePath) { return (basePath || '') + ROLE_HOME[role]; }
+
+  function signOut(basePath, reason) {
+    clearSession();
+    var done = usesSupabase ? getClient().then(function (sb) { return sb.auth.signOut(); }).catch(function () {}) : Promise.resolve();
+    return done.then(function () {
+      window.localStorage.removeItem(REMEMBER_KEY);
+      window.location.replace((basePath || '') + 'index.html' + (reason ? '?reason=' + encodeURIComponent(reason) : ''));
     });
   }
 
   /*
-   * Buyer self sign-up. Administrators create Stall Client accounts; nobody can sign up as admin or stall.
-   * Resolves with the new session (the buyer is signed in). Errors: AuthError code 'taken' | 'network'.
+   * Fast check at the top of a role page, from the cached profile. Sends visitors who are signed out,
+   * or signed in with another role, to the right place. guardPage() then confirms it with the server.
    */
-  // Same rule as the back end's registration trigger (notes/api/authentication/supabase-auth.md):
-  // 3 to 32 characters, starts with a letter or number, then letters, numbers, underscores or hyphens.
-  var USERNAME_RULE = /^[a-z0-9][a-z0-9_-]{2,31}$/;
-
-  function signUpWithSupabase(fullName, username, password) {
-    return getClient().then(function (sb) {
-      return sb.auth.signUp({
-        email: username + '@' + (config.usernameEmailDomain || 'quickie.local'),
-        password: password,
-        options: { data: { full_name: fullName } } // the trigger takes the username from the email and always sets role 'buyer'
-      }).then(function (result) {
-        if (result.error) {
-          var msg = String(result.error.message || '').toLowerCase();
-          var taken = result.error.code === 'user_already_exists' || msg.indexOf('already') >= 0 || msg.indexOf('exists') >= 0;
-          throw new AuthError(taken ? 'taken' : 'network', result.error.message);
-        }
-        if (!result.data.session) throw new AuthError('network', 'Email confirmation must be turned off for Quickie usernames.');
-      });
-    }).catch(function (error) {
-      if (error instanceof AuthError) throw error;
-      throw new AuthError('network', error && error.message);
-    });
-  }
-
-  function signUpWithDemo(fullName, username, password) {
-    return wait(500).then(function () {
-      var pdb = window.QuickiePreviewDB;
-      var db = pdb.read();
-      if (db.accounts.some(function (a) { return a.username === username; })) throw new AuthError('taken');
-      db.accounts.push({ id: 'acct-' + username, username: username, password: password, fullName: fullName, role: 'buyer', isActive: true, createdAt: new Date().toISOString() });
-      pdb.write(db);
-    });
-  }
-
-  function signUp(input) {
-    var fullName = String(input.fullName || '').trim().replace(/\s+/g, ' ');
-    var username = String(input.username || '').trim().toLowerCase();
-    var attempt = usesSupabase ? signUpWithSupabase(fullName, username, input.password) : signUpWithDemo(fullName, username, input.password);
-    return attempt.then(function () {
-      var session = { username: username, fullName: fullName, role: 'buyer', signedInAt: new Date().toISOString(), preview: !usesSupabase };
-      saveSession(session, Boolean(input.remember));
-      return session;
-    });
-  }
-
-  /* Path from the current page to a role's home page. basePath is '' on the login page, '../' inside a role folder. */
-  function homeFor(role, basePath) { return (basePath || '') + ROLE_HOME[role]; }
-
-  function signOut(basePath) {
-    clearSession();
-    var done = usesSupabase ? getClient().then(function (sb) { return sb.auth.signOut(); }).catch(function () {}) : Promise.resolve();
-    return done.then(function () { window.location.replace((basePath || '') + 'index.html'); });
-  }
-
-  /* Use at the top of a role page. Sends visitors who are signed out, or signed in with another role, to the right place. */
   function requireRole(role, basePath) {
     var base = basePath === undefined ? '../' : basePath;
     var session = getSession();
@@ -201,24 +242,109 @@
       window.location.replace(base + 'index.html');
       return null;
     }
-    if (session.role !== role) {
+    if (role && session.role !== role) {
       window.location.replace(homeFor(session.role, base));
       return null;
     }
     return session;
   }
 
+  /*
+   * Shows a protected page only after the server confirms the session, the account is active, and the role fits.
+   * role: 'admin' | 'stall' | 'buyer', or null for pages every role may open (Your account).
+   * Resolves with the current profile; otherwise redirects.
+   */
+  function guardPage(role, basePath) {
+    var base = basePath === undefined ? '../' : basePath;
+    var body = document.body;
+    body.classList.add('is-checking');
+    var check = document.createElement('p');
+    check.className = 'auth-check';
+    check.setAttribute('role', 'status');
+    check.textContent = 'Checking your account…';
+    body.insertBefore(check, body.firstChild);
+    body.hidden = false;
+
+    function done() { body.classList.remove('is-checking'); check.remove(); }
+
+    return getClient().then(function (sb) {
+      return sb.auth.getSession().then(function (r) {
+        if (!r.data || !r.data.session) throw new AuthError('signed-out');
+        return fetchProfile(sb);
+      });
+    }).then(function (profile) {
+      if (profile.is_active === false) throw new AuthError('inactive');
+      if (!ROLE_HOME[profile.role]) throw new AuthError('no-role');
+      var cached = getSession();
+      var fresh = sessionFrom(profile);
+      saveSession(fresh);
+      if (role && profile.role !== role) {
+        window.location.replace(homeFor(profile.role, base));
+        return new Promise(function () {}); // stay hidden while the browser leaves
+      }
+      if (cached && cached.fullName !== fresh.fullName) {
+        document.querySelectorAll('[data-account-name]').forEach(function (el) { el.textContent = fresh.fullName; });
+      }
+      done();
+      showCycleNotice(base);
+      return profile;
+    }).catch(function (e) {
+      var err = asAuthError(e);
+      if (err.code === 'network') {
+        check.className = 'auth-check is-error';
+        check.setAttribute('role', 'alert');
+        check.innerHTML = 'Your account couldn’t be checked because Quickie can’t be reached. <button type="button">Try again</button>';
+        check.querySelector('button').addEventListener('click', function () { window.location.reload(); });
+        throw err;
+      }
+      // signed-out, inactive, no-role, not-configured: back to the login page with the reason.
+      signOut(base, err.code);
+      return new Promise(function () {});
+    });
+  }
+
+  /*
+   * Modules 2 to 9 have no back end yet (each comes in a later cycle as Edge Functions in notes/api/).
+   * Their stores use this so pages show a clear message instead of sample data or a raw network error.
+   */
+  var NOT_CONNECTED = 'This part of Quickie isn’t connected to the back end yet. It comes in a later development cycle.';
+  function notConnected(methods) {
+    var out = {};
+    Object.keys(methods).forEach(function (k) {
+      out[k] = function () { var e = new Error(NOT_CONNECTED); e.code = 'not-connected'; return Promise.reject(e); };
+    });
+    return out;
+  }
+
+  // Role pages (body[data-role]) say up front that only sign-in and the account page are live.
+  function showCycleNotice(base) {
+    var main = document.getElementById('main');
+    if (!main || !document.body.dataset.role || main.querySelector('.cycle-notice')) return;
+    var p = document.createElement('p');
+    p.className = 'cycle-notice';
+    p.setAttribute('role', 'note');
+    p.innerHTML = '<strong>Back end in progress.</strong> Sign-in and <a href="' + base + 'account.html">Your account</a> are connected. ' +
+      'This page’s data comes in a later development cycle, so it shows no data yet.';
+    main.insertBefore(p, main.firstChild);
+  }
+
   window.QuickieAuth = {
+    notConnected: notConnected,
     signIn: signIn,
     signUp: signUp,
-    USERNAME_RULE: USERNAME_RULE,
     signOut: signOut,
     getSession: getSession,
+    getProfile: getProfile,
+    updateProfile: updateProfile,
+    changePassword: changePassword,
     homeFor: homeFor,
     requireRole: requireRole,
+    guardPage: guardPage,
     roleLabel: function (role) { return ROLE_LABEL[role] || role; },
-    getClient: getClient, // Supabase client (Promise); only use when usesSupabase is true
+    getClient: getClient,
     usesSupabase: usesSupabase,
+    USERNAME_RULE: USERNAME_RULE,
+    PASSWORD_MIN: PASSWORD_MIN,
     AuthError: AuthError
   };
 })();

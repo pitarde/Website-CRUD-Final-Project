@@ -27,14 +27,17 @@
     invalid: 'The username or password is incorrect. Check them and try again.',
     inactive: 'This account has been deactivated. Contact the Administrator.',
     'no-role': 'This account has no role assigned yet. Contact the Administrator.',
-    network: 'Quickie can’t be reached right now. Check your internet connection and try again.'
+    network: 'Quickie can’t be reached right now. Check your internet connection and try again.',
+    'not-configured': 'Quickie isn’t connected to its back end yet (the Supabase key is missing in js/config.js). Ask the developers.'
   };
 
-  if (!auth.usesSupabase) {
-    var note = document.getElementById('preview-note');
-    note.hidden = false;
-    note.textContent = 'Preview mode (back end not connected). Demo usernames: admin, stall, buyer. Password: quickie123.';
-  }
+  // Why the visitor was sent back here (set by QuickieAuth.signOut / guardPage).
+  var REASONS = {
+    'signed-out': ['info', 'Your session has ended. Sign in again to continue.'],
+    inactive: ['error', MESSAGES.inactive],
+    'no-role': ['error', MESSAGES['no-role']],
+    'not-configured': ['error', MESSAGES['not-configured']]
+  };
 
   function setFieldError(input, element, message) {
     element.textContent = message;
@@ -46,6 +49,10 @@
     status.className = 'form-status' + (kind ? ' is-' + kind : '');
     status.textContent = message || '';
   }
+
+  var reason = REASONS[new URLSearchParams(window.location.search).get('reason')];
+  if (reason) setStatus(reason[0], reason[1]);
+  if (!auth.usesSupabase) setStatus('error', MESSAGES['not-configured']);
 
   function setBusy(busy) {
     submit.disabled = busy;
@@ -76,7 +83,7 @@
   password.addEventListener('blur', function () { passwordHint.textContent = ''; });
 
   document.getElementById('forgot-password').addEventListener('click', function () {
-    setStatus('info', 'To reset your password, ask the Administrator. They can set a new one for your account.');
+    setStatus('info', 'Quickie can’t email you a reset link. Ask the Administrator to help you get back into your account.');
   });
 
   form.addEventListener('submit', function (event) {

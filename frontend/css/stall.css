@@ -167,7 +167,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .breadcrumb { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted-text); font-size: .88rem; }
 .breadcrumb b { color: var(--border); font-weight: 400; }
 .breadcrumb strong { overflow: hidden; color: var(--slate-text); text-overflow: ellipsis; white-space: nowrap; }
-.profile-chip { display: flex; align-items: center; gap: 10px; margin-left: auto; color: var(--slate-text); font-size: .88rem; font-weight: 700; }
+.profile-chip { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-left: auto; padding: 4px 8px; border-radius: 12px; color: var(--slate-text); font-size: .88rem; font-weight: 700; text-decoration: none; }
+a.profile-chip:hover { background: var(--page-background); }
 .profile-avatar { flex-basis: 36px; width: 36px; height: 36px; border-radius: 50%; color: var(--quickie-coral); }
 
 .content-wrap { width: min(1320px, 100%); margin: 0 auto; padding: 40px clamp(20px, 4vw, 56px) 80px; }

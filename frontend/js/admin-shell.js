@@ -48,7 +48,7 @@
   topbar.innerHTML =
     '<button class="menu-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>' +
     '<div class="breadcrumb"><span>Administrator</span><b aria-hidden="true">/</b><strong>' + TITLE[current] + '</strong></div>' +
-    '<div class="profile-chip"><span class="profile-avatar" aria-hidden="true">' + esc(initials(session.fullName)) + '</span><span class="profile-name">' + esc(session.fullName) + '</span></div>';
+    '<a class="profile-chip" href="../account.html" aria-label="Your account: ' + esc(session.fullName) + '"><span class="profile-avatar" aria-hidden="true">' + esc(initials(session.fullName)) + '</span><span class="profile-name" data-account-name>' + esc(session.fullName) + '</span></a>';
 
   // Mobile drawer
   var menuButton = topbar.querySelector('.menu-button');
@@ -95,7 +95,8 @@
     setTimeout(function () { el.remove(); }, 4000);
   }
 
-  document.body.hidden = false;
+  // Shown only after the server confirms the session, active account and role (Module 1).
+  auth.guardPage('admin', '../');
 
   window.QuickieAdmin = {
     session: session,

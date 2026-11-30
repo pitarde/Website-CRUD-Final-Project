@@ -12,6 +12,10 @@
   if (!session) { window.QuickieBuyer = null; return; }
 
   var page = document.body.dataset.page;
+  function initials(name) {
+    var p = String(name || '').trim().split(/\s+/).filter(Boolean);
+    return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
+  }
   var CART_KEY = 'quickie.cart.' + session.username;
 
   function esc(value) {
@@ -76,7 +80,9 @@
       '<button class="cart-button" id="cart-button" type="button" aria-haspopup="dialog">' +
         '<span class="cart-icon" aria-hidden="true">🛒</span><span class="cart-label">Cart</span>' +
         '<b id="cart-count" aria-hidden="true">0</b><span class="visually-hidden" id="cart-count-text"></span></button>' +
-      '<span class="buyer-user-name" title="' + esc(session.fullName) + '">' + esc(session.fullName) + '</span>' +
+      '<a class="buyer-account" href="../account.html" aria-label="Your account: ' + esc(session.fullName) + '">' +
+        '<span class="buyer-avatar" aria-hidden="true">' + esc(initials(session.fullName)) + '</span>' +
+        '<span class="buyer-user-name" data-account-name>' + esc(session.fullName) + '</span></a>' +
       '<button class="button-outline" id="sign-out" type="button">Sign out</button>' +
     '</div>';
 
@@ -123,7 +129,8 @@
     setTimeout(function () { el.remove(); }, 3000);
   }
 
-  document.body.hidden = false;
+  // Shown only after the server confirms the session, active account and role (Module 1).
+  auth.guardPage('buyer', '../');
 
   window.QuickieBuyer = {
     session: session,

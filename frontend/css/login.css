@@ -327,6 +327,63 @@ label { display: block; color: var(--slate-text); font-size: .9rem; font-weight:
   text-align: center;
 }
 
+/* ---------- Your account page (account.html) ---------- */
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 14px; border-radius: 10px; color: var(--surface-white); background: var(--quickie-navy); font-weight: 700; }
+.skip-link:focus { top: 12px; }
+.account-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px clamp(16px, 4vw, 40px);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-white);
+}
+.account-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--quickie-navy); text-decoration: none; }
+.account-brand img { border-radius: 10px; }
+.account-brand span { font-size: .95rem; font-weight: 850; letter-spacing: .2em; }
+.back-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 10px; color: var(--quickie-navy); font-size: .9rem; font-weight: 750; text-decoration: none; }
+.back-link:hover { background: var(--page-background); }
+.account-main { display: grid; justify-items: center; padding: 32px 18px 56px; outline: 0; }
+.account-title { margin: 0; color: var(--quickie-navy); font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.15; letter-spacing: -.04em; }
+.section-title { margin: 0 0 12px; color: var(--quickie-navy); font-size: 1.05rem; }
+.account-page .form-card { padding: 24px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-white); }
+.account-page .submit-button { margin-top: 18px; }
+/* "Save name" stays readable while there is nothing to save. */
+.account-page .submit-button:disabled:not([aria-busy="true"]) { color: var(--slate-text); background: var(--border); box-shadow: none; cursor: not-allowed; opacity: 1; }
+.account-page .field-error:empty { min-height: 0; margin: 0; }
+#new-password { padding-right: 76px; }
+.password-section { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border); }
+.secondary-submit {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--surface-white);
+  background: var(--quickie-navy);
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.secondary-submit:hover { background: var(--slate-text); }
+.secondary-submit:disabled { cursor: progress; opacity: .8; }
+.sign-out-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 28px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  color: var(--danger-red);
+  background: var(--surface-white);
+  cursor: pointer;
+  font-size: .95rem;
+  font-weight: 800;
+}
+.sign-out-button:hover { border-color: var(--danger-red); background: #FDEDEB; }
+.input-wrap input[readonly] { color: var(--muted-text); background: var(--page-background); }
+.account-page button:focus-visible, .account-page a:focus-visible, .account-page input:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
 /* ---------- Tablet: brand panel on top ---------- */
 @media (max-width: 900px) {
   .login-shell { grid-template-columns: 1fr; }
@@ -346,6 +403,11 @@ label { display: block; color: var(--slate-text); font-size: .9rem; font-weight:
   .mobile-brand img { border-radius: 11px; }
   .form-heading { margin-bottom: 20px; }
   .subheading { font-size: .92rem; }
+  .account-main { padding: 18px 12px 40px; }
+  .account-page .form-card { padding: 18px 16px; border-radius: 14px; }
+  .account-page .form-heading { margin-bottom: 14px; }
+  .account-page .form-heading .eyebrow { display: none; }
+  .account-brand span { display: none; }
 }
 
 /* ---------- Phone landscape: short screens, form only so the main button stays in view ---------- */

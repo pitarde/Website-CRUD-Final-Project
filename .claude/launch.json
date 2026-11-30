@@ -2,9 +2,8 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "quickie-frontend",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5500", "--bind", "127.0.0.1", "--directory", "C:/Users/pitar/Documents/Final-Project-CRUD-Website/frontend"],
+      "name": "quickie-live-server",
+      "url": "http://127.0.0.1:5500",
       "port": 5500
     }
   ]

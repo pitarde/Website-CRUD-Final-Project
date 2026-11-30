@@ -61,7 +61,10 @@ The back end's own record is in `api/` (`api/authentication/supabase-auth.md`, `
 - `role` decides the redirect: `admin/index.html`, `stall/index.html`, `buyer/index.html`.
 - Wrong username or password → one generic message.
 - Client-side role checks are only for navigation; the back end enforces role and active status.
-- Not built yet on the front end: editing your own name (`update-profile`) and changing your password (`auth.updateUser`).
+- **Protected pages** (`QuickieAuth.guardPage`): every Admin, Stall and Buyer page, and Your account, stays hidden behind "Checking your account…" until `auth.getSession()` has a session and `get-profile` confirms an active account with the right role. No session or 401 → login with "Your session has ended"; 403 → "deactivated"; wrong role → that role's own dashboard. The cached `quickie.session` copy is for navigation only.
+- **Keep me signed in:** the Supabase session is stored in `localStorage` when ticked, otherwise in `sessionStorage` (ends when the browser closes).
+- **Your account** (`frontend/account.html`, opened from the name in each header): edit full name via `update-profile` (`PATCH`, `{ full_name }`), change password via `auth.updateUser({ password })`, sign out via `auth.signOut()`.
+- Front end connected on 2026-11-30: `js/config.js` holds the project URL and the publishable key (public by design). The demo accounts and preview hints were removed.
 
 ## Module 2 contract (Stall and Menu Management)
 

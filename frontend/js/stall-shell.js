@@ -70,9 +70,9 @@
   topbar.innerHTML =
     '<button class="menu-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>' +
     '<div class="breadcrumb"><span>Stall client</span><b aria-hidden="true">/</b><strong>' + PAGE_TITLE[currentPage] + '</strong></div>' +
-    '<div class="profile-chip" title="Signed in as ' + esc(session.fullName) + '">' +
+    '<a class="profile-chip" href="../account.html" aria-label="Your account: ' + esc(session.fullName) + '">' +
       '<span class="profile-avatar" aria-hidden="true">' + esc(initials(session.fullName)) + '</span>' +
-      '<span class="profile-name">' + esc(session.fullName) + '</span></div>';
+      '<span class="profile-name" data-account-name>' + esc(session.fullName) + '</span></a>';
 
   /* ---------- Mobile drawer ---------- */
 
@@ -184,7 +184,8 @@
   }
 
   document.querySelectorAll('[data-status-card]').forEach(mountStatusCard);
-  document.body.hidden = false;
+  // Shown only after the server confirms the session, active account and role (Module 1).
+  auth.guardPage('stall', '../');
 
   var ready = store.getStall().then(function (stall) {
     paintStall(stall);

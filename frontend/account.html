@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your account · Quickie</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/quickie-logo-mark.svg">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/login.css">
+</head>
+<body class="account-page" hidden>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="account-top">
+    <a class="account-brand" id="brand-link" href="index.html" aria-label="Quickie: back to your dashboard">
+      <img src="assets/images/quickie-logo-mark.svg" alt="" width="36" height="36"><span>QUICKIE</span>
+    </a>
+    <a class="back-link" id="back-link" href="index.html"><span aria-hidden="true">←</span> Back to dashboard</a>
+  </header>
+
+  <main class="account-main" id="main" tabindex="-1">
+    <div class="form-card">
+      <div class="form-heading">
+        <p class="eyebrow">YOUR ACCOUNT</p>
+        <h1 class="account-title">Your account</h1>
+        <p class="subheading" id="account-sub">Signed in</p>
+      </div>
+
+      <form id="profile-form" novalidate aria-labelledby="profile-title">
+        <h2 class="section-title" id="profile-title">Profile</h2>
+        <div class="field">
+          <label for="full-name">Full name</label>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">Aa</span>
+            <input id="full-name" name="name" type="text" autocomplete="name" autocapitalize="words" maxlength="100" required aria-describedby="full-name-error">
+          </div>
+          <p class="field-error" id="full-name-error"></p>
+        </div>
+        <div class="field">
+          <label for="username">Username</label>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">@</span>
+            <input id="username" type="text" readonly aria-describedby="username-note">
+          </div>
+          <p class="field-note" id="username-note">Your username can’t be changed.</p>
+        </div>
+        <button class="submit-button" type="submit" id="profile-save" disabled>
+          <span class="submit-label">Save name</span>
+          <span class="submit-icon" aria-hidden="true">✓</span>
+        </button>
+        <div class="form-status" id="profile-status" role="status" aria-live="polite"></div>
+      </form>
+
+      <form id="password-form" class="password-section" novalidate aria-labelledby="password-title">
+        <h2 class="section-title" id="password-title">Change password</h2>
+        <input type="text" name="username" autocomplete="username" id="password-username" hidden>
+        <div class="field">
+          <label for="new-password">New password</label>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">●</span>
+            <input id="new-password" name="new-password" type="password" autocomplete="new-password" required aria-describedby="new-password-note new-password-error new-password-hint">
+            <button class="password-toggle" type="button" aria-controls="new-password" aria-pressed="false">Show</button>
+          </div>
+          <p class="field-note" id="new-password-note">At least 8 characters. You stay signed in on this device.</p>
+          <p class="field-error" id="new-password-error"></p>
+          <p class="field-hint" id="new-password-hint" aria-live="polite"></p>
+        </div>
+        <button class="secondary-submit" type="submit" id="password-save">Change password</button>
+        <div class="form-status" id="password-status" role="status" aria-live="polite"></div>
+      </form>
+
+      <button class="sign-out-button" type="button" id="sign-out">Sign out</button>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/account.js"></script>
+</body>
+</html>

@@ -35,3 +35,45 @@ body {
   background: var(--quickie-navy);
   color: var(--surface-white);
 }
+
+/* ---------- Shared account states (Module 1, used on every signed-in page) ---------- */
+/* While the server checks the session, only the "Checking your account" line is shown. */
+body.is-checking > :not(.auth-check):not(script) { display: none !important; }
+.auth-check {
+  max-width: 450px;
+  margin: 18vh auto 0;
+  padding: 16px 20px;
+  color: var(--slate-text);
+  font-weight: 700;
+  text-align: center;
+}
+.auth-check.is-error {
+  border: 1px solid var(--danger-red);
+  border-radius: 12px;
+  color: var(--danger-red);
+  background: #FDEDEB;
+}
+.auth-check button {
+  display: block;
+  min-height: 44px;
+  margin: 12px auto 0;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--surface-white);
+  background: var(--quickie-navy);
+  font: inherit;
+  cursor: pointer;
+}
+.cycle-notice {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--info-blue);
+  border-radius: 10px;
+  color: var(--slate-text);
+  background: var(--surface-white);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.cycle-notice a { color: var(--info-blue); font-weight: 700; }

@@ -75,7 +75,9 @@ Workflow (agreed 2026-11-30):
 | 2026-11-29 | Google Doc updated for category, tagline, prep time: Architecture tab (modules, CRUD matrix, data model, a business rule) and paper (a specific objective, System Features) | Done |
 | 2026-11-30 | Sign-up page (`frontend/signup.html`): buyers create an account (full name, username, password) and go straight to the buyer page; username suggested from the name; taken usernames refused | Done, preview mode |
 | 2026-11-30 | Front end aligned with Emman's Cycle 1 auth API: username rule (3–32, `_` `-`, no dots), login reads the profile via `get-profile` | Done, tested in preview and against a mock Supabase client |
-| — | Cycle 1 back end: Auth settings (email confirmation off, 8-character passwords), end-to-end sign-up and login test with the real project (see `api/authentication/supabase-auth.md`) | Emman |
+| 2026-11-30 | Cycle 1 back end: profiles, registration trigger, `get-profile`, `update-profile`, Auth settings, first administrator account | Done (Emman) |
+| 2026-11-30 | Cycle 1 front end connected to Supabase IT412: login, sign-up, page guard on every protected page, Your account (edit name, change password), sign out. Demo accounts and preview hints removed; modules 2–9 show "Back end in progress" instead of sample data | Done, needs black-box testing |
+| — | Cycle 1 black-box tests with real accounts (Google Doc → Testing → Cycle 1): buyer sign-up, duplicate sign-up, valid and invalid login, profile update, password change, logout and protected-page access | **Ken and Emman** |
 | — | Decide: Edge Functions for all data (Emman's API record) or direct reads + RLS (Module 2–9 contracts). See `03-decisions-log.md`, 2026-11-30 | **Ken and Emman** |
 | — | Module 2 back end: `stalls`, `food_items` (+ `description`, `updated_at`), `food-images` bucket, RLS (see `02-modules-plan.md`, Module 2 contract) | Emman |
 | — | Invite Emmanuel as a GitHub collaborator | **User to do** |
@@ -83,13 +85,9 @@ Workflow (agreed 2026-11-30):
 
 ## Running the front end locally
 
-Serve the `frontend` folder (pages also open from disk, but a server matches production):
+Use the **Live Server** extension in VS Code: open the project folder, click **Go Live** in the status bar, then open http://127.0.0.1:5500/frontend/index.html. Live Server asks the browser to check for new files on every load, so a reload shows the latest version. Run only one server on port 5500; if a page still looks old, press Ctrl+Shift+R once.
 
-```powershell
-python -m http.server 5500 --bind 127.0.0.1 --directory frontend
-```
-
-Then open http://127.0.0.1:5500. While `frontend/js/config.js` has no Supabase URL and key, the site is in **preview mode**: demo usernames `admin`, `stall`, `buyer` (and `inactive` for the deactivated case), password `quickie123`.
+The site is connected to Supabase IT412 (`frontend/js/config.js`). There are no demo accounts; sign in with a real account.
 
 ## Open questions
 

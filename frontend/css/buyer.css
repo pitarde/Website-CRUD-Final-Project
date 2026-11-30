@@ -99,6 +99,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   content: "";
 }
 .buyer-actions { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.buyer-account { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px 4px 4px; border-radius: 12px; color: inherit; text-decoration: none; }
+.buyer-account:hover { background: var(--page-background); }
+.buyer-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: var(--quickie-coral); background: var(--coral-soft); font-size: .8rem; font-weight: 850; }
 .buyer-user-name {
   max-width: 150px;
   overflow: hidden;

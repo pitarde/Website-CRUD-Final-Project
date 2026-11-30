@@ -277,7 +277,8 @@
     }
   };
 
-  var store = auth.usesSupabase ? supabaseStore : preview;
+  // The direct-table code above predates the Edge Functions rule (notes/api/README.md); it is replaced module by module.
+  var store = auth.usesSupabase ? auth.notConnected(Object.assign({}, preview, supabaseStore)) : preview;
 
   window.QuickieStallStore = {
     getStall: store.getStall,
