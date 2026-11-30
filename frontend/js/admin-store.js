@@ -16,7 +16,7 @@
   function AdminError(code, message) { this.name = 'AdminError'; this.code = code; this.message = message; }
   AdminError.prototype = Object.create(Error.prototype);
 
-  var USERNAME_RULE = /^[a-z0-9._]{3,20}$/;
+  var USERNAME_RULE = window.QuickieAuth.USERNAME_RULE; // one rule for sign-up and admin-created accounts
 
   function cleanName(s) { return String(s || '').trim().replace(/\s+/g, ' '); }
 

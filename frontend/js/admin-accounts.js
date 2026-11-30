@@ -154,7 +154,7 @@
   $('c-name').addEventListener('input', function () {
     setErr('c-name-error', 'c-name', '');
     if ($('c-username').dataset.touched) return;
-    $('c-username').value = $('c-name').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '').slice(0, 20);
+    $('c-username').value = $('c-name').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32);
   });
   $('c-username').addEventListener('input', function () { $('c-username').dataset.touched = '1'; setErr('c-username-error', 'c-username', ''); });
   ['c-password', 'c-stall'].forEach(function (id) { $(id).addEventListener('input', function () { setErr(id + '-error', id, ''); }); });
@@ -166,7 +166,7 @@
     var first = null;
     function fail(id, msg) { setErr(id + '-error', id, msg); first = first || $(id); }
     if (name.length < 2) fail('c-name', 'Enter the client’s full name.');
-    if (!store.USERNAME_RULE.test(username)) fail('c-username', 'Use 3 to 20 lowercase letters, numbers, dots, or underscores.');
+    if (!store.USERNAME_RULE.test(username)) fail('c-username', 'Use 3 to 32 lowercase letters, numbers, underscores (_) or hyphens (-), starting with a letter or number.');
     if (password.length < 8) fail('c-password', 'Use at least 8 characters, or press Generate.');
     if (stall.length < 2) fail('c-stall', 'Enter the stall name (2 to 40 characters).');
     if (first) { first.focus(); return; }

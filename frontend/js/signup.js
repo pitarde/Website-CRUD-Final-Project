@@ -56,8 +56,9 @@
     if (input === username) {
       if (!v) return 'Choose a username.';
       if (!auth.USERNAME_RULE.test(v.toLowerCase())) {
-        if (v.length < 3 || v.length > 20) return 'Use 3 to 20 characters.';
-        return 'Use only letters, numbers, dots (.) or underscores (_). No spaces.';
+        if (v.length < 3 || v.length > 32) return 'Use 3 to 32 characters.';
+        if (!/^[a-z0-9]/i.test(v)) return 'Start with a letter or number.';
+        return 'Use only letters, numbers, underscores (_) or hyphens (-). No spaces or dots.';
       }
     }
     if (input === password) {
@@ -78,8 +79,8 @@
   username.addEventListener('input', function () { usernameTouched = true; });
   fullName.addEventListener('input', function () {
     if (usernameTouched) return;
-    var parts = fullName.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, '').trim().split(/\s+/).filter(Boolean);
-    username.value = parts.length > 1 ? (parts[0] + '.' + parts.slice(1).join('')).slice(0, 20) : (parts[0] || '').slice(0, 20);
+    var parts = fullName.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').trim().split(/\s+/).filter(Boolean);
+    username.value = parts.length > 1 ? (parts[0] + '_' + parts.slice(1).join('')).slice(0, 32) : (parts[0] || '').slice(0, 32);
   });
 
   toggle.addEventListener('click', function () {

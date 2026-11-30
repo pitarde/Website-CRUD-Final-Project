@@ -71,13 +71,13 @@
       <p class="modal-subtitle">The client uses this account to manage one stall. The stall starts Closed until they open it.</p>
       <form id="create-form" novalidate>
         <label class="form-label" for="c-name">Full name
-          <input class="form-input" id="c-name" type="text" maxlength="60" autocomplete="off" aria-describedby="c-name-error">
+          <input class="form-input" id="c-name" type="text" maxlength="100" autocomplete="off" aria-describedby="c-name-error">
         </label>
         <p class="field-error" id="c-name-error"></p>
         <label class="form-label" for="c-username">Username
-          <input class="form-input" id="c-username" type="text" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="c-username-help c-username-error">
+          <input class="form-input" id="c-username" type="text" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="c-username-help c-username-error">
         </label>
-        <p class="field-help" id="c-username-help">3 to 20 lowercase letters, numbers, dots, or underscores.</p>
+        <p class="field-help" id="c-username-help">3 to 32 lowercase letters, numbers, _ or -. Starts with a letter or number.</p>
         <p class="field-error" id="c-username-error"></p>
         <label class="form-label" for="c-password">Temporary password</label>
         <div class="code-row">
@@ -107,7 +107,7 @@
       <h2 id="edit-title">Edit account</h2>
       <form id="edit-form" novalidate>
         <label class="form-label" for="e-name">Full name
-          <input class="form-input" id="e-name" type="text" maxlength="60" autocomplete="off" aria-describedby="e-name-error">
+          <input class="form-input" id="e-name" type="text" maxlength="100" autocomplete="off" aria-describedby="e-name-error">
         </label>
         <p class="field-error" id="e-name-error"></p>
         <div id="e-stall-wrap">

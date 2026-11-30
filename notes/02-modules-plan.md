@@ -49,27 +49,19 @@ Per cycle: Ken builds the pages (front end), Emman builds the tables, RLS polici
 - Sold Out items can't be added to cart; closed stalls can't receive orders.
 - Claim deadline: grace period (default 30 min) after Ready for Pickup, or after pickup time if set, whichever is later. After it, status → Order Void.
 
-## Login contract (front end ↔ back end)
+## Login and sign-up contract (Module 1, aligned with Emman's Cycle 1 API)
 
-What `frontend/js/auth.js` expects from Supabase. Emman: confirm or tell Ken what to change.
+The back end's own record is in `api/` (`api/authentication/supabase-auth.md`, `get-profile.md`, `update-profile.md`). It wins where the two disagree. `frontend/js/auth.js` follows it as of 2026-11-30.
 
 - One login page for all roles. No role picker; the role comes from the account.
-- Supabase Auth signs in with email, so a username maps to `<username>@quickie.local` (set in `config.js` as `usernameEmailDomain`). Usernames are trimmed and lower-cased before sign-in. Sign-up must create the Auth user with the same rule.
-- After sign-in the front end reads `profiles.full_name, role, is_active` for the signed-in user's id. RLS must let a user read their own profile row.
-- `role` is one of `admin`, `stall`, `buyer` and decides the redirect: `admin/index.html`, `stall/index.html`, `buyer/index.html`.
-- `is_active = false` → sign-in is refused with "This account has been deactivated."
-- Wrong username or password → one generic message (never says which one was wrong).
-- Client-side role checks are only for navigation; RLS protects the data.
-
-## Sign-up contract (Module 1)
-
-What `frontend/js/auth.js` (`signUp`) expects. Emman: confirm or tell Ken what to change.
-
-- Only buyers sign up. The page calls `supabase.auth.signUp({ email: '<username>@quickie.local', password, options: { data: { full_name, username } } })`.
-- **Email confirmation must be off** (the `quickie.local` addresses can't receive mail), so sign-up returns a session and the buyer is signed in at once.
-- A trigger on `auth.users` insert creates the `profiles` row with `full_name` and `username` from the metadata, `role = 'buyer'` (never taken from the metadata), and `is_active = true`.
-- `profiles.username` is unique. Usernames are 3 to 20 characters: lower-case letters, numbers, dots, and underscores. Passwords are at least 8 characters (set the same minimum in Supabase Auth).
-- If the username exists, Supabase answers "User already registered"; the page shows "That username is already taken."
+- A username maps to the Auth email `<username>@quickie.local` (`usernameEmailDomain` in `config.js`). Usernames are trimmed and lower-cased.
+- **Username rule (back end's trigger):** 3 to 32 characters, starts with a letter or number, then letters, numbers, `_` or `-`. No dots. The sign-up page and the admin's Create Stall Client form use the same rule (`QuickieAuth.USERNAME_RULE`). Full name: up to 100 characters. Password: at least 8 characters.
+- **Sign-up (buyers only):** `supabase.auth.signUp({ email, password, options: { data: { full_name } } })`. The trigger takes the username from the email and always sets `role = 'buyer'`. Email confirmation must be off, so sign-up returns a session and the buyer is signed in at once. "User already registered" (`user_already_exists`) shows "That username is already taken."
+- **After sign-in:** the browser has no direct access to `profiles`. The front end calls the `get-profile` Edge Function (`GET`) and uses `data.data.full_name, role, is_active`. 403 → "This account has been deactivated." 404 → "This account has no role assigned yet." Both sign the user out again.
+- `role` decides the redirect: `admin/index.html`, `stall/index.html`, `buyer/index.html`.
+- Wrong username or password → one generic message.
+- Client-side role checks are only for navigation; the back end enforces role and active status.
+- Not built yet on the front end: editing your own name (`update-profile`) and changing your password (`auth.updateUser`).
 
 ## Module 2 contract (Stall and Menu Management)
 

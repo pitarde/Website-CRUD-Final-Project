@@ -69,9 +69,10 @@ Workflow: work on your own branch, `git pull origin main` into it before startin
 | — | Module 3 back end: `place_orders` function, `orders` / `order_items`, new columns (see `02-modules-plan.md`, Module 3 contract) | Emman |
 | 2026-11-29 | Google Doc updated for category, tagline, prep time: Architecture tab (modules, CRUD matrix, data model, a business rule) and paper (a specific objective, System Features) | Done |
 | 2026-11-30 | Sign-up page (`frontend/signup.html`): buyers create an account (full name, username, password) and go straight to the buyer page; username suggested from the name; taken usernames refused | Done, preview mode |
-| — | Sign-up back end: Auth email confirmation off, trigger that creates the `profiles` row (role `buyer`) from sign-up metadata, unique usernames (see `02-modules-plan.md`, Sign-up contract) | Emman |
+| 2026-11-30 | Front end aligned with Emman's Cycle 1 auth API: username rule (3–32, `_` `-`, no dots), login reads the profile via `get-profile` | Done, tested in preview and against a mock Supabase client |
+| — | Cycle 1 back end: Auth settings (email confirmation off, 8-character passwords), end-to-end sign-up and login test with the real project (see `api/authentication/supabase-auth.md`) | Emman |
+| — | Decide: Edge Functions for all data (Emman's API record) or direct reads + RLS (Module 2–9 contracts). See `03-decisions-log.md`, 2026-11-30 | **Ken and Emman** |
 | — | Module 2 back end: `stalls`, `food_items` (+ `description`, `updated_at`), `food-images` bucket, RLS (see `02-modules-plan.md`, Module 2 contract) | Emman |
-| — | Back end for login: Supabase project, `profiles` table, username-to-email rule (see `02-modules-plan.md`, Login contract) | Emman |
 | — | Invite Emmanuel as a GitHub collaborator | **User to do** |
 | — | Pull `main` into `ken-branch` and `emman-branch` before module 1 | **Both to do** |
 | — | Screenshot of Website section | After development |

@@ -86,15 +86,16 @@
         var status = result.error.status;
         throw new AuthError(status === 400 || status === 401 ? 'invalid' : 'network', result.error.message);
       }
-      return sb.from('profiles')
-        .select('full_name, role, is_active')
-        .eq('id', result.data.user.id)
-        .single();
-    }).then(function (result) {
-      if (result.error || !result.data) {
-        return sb.auth.signOut().then(function () { throw new AuthError('no-role'); });
-      }
-      return { fullName: result.data.full_name, role: result.data.role, isActive: result.data.is_active !== false };
+      // The browser has no direct access to profiles; the get-profile Edge Function returns the caller's own row.
+      // See notes/api/authentication/get-profile.md.
+      return sb.functions.invoke('get-profile', { method: 'GET' }).then(function (res) {
+        if (!res.error && res.data && res.data.success) return res.data.data;
+        var status = res.error && res.error.context && res.error.context.status;
+        var code = status === 403 ? 'inactive' : status === 404 ? 'no-role' : 'network';
+        return sb.auth.signOut().then(function () { throw new AuthError(code, res.error && res.error.message); });
+      });
+    }).then(function (profile) {
+      return { fullName: profile.full_name, role: profile.role, isActive: profile.is_active !== false };
     }).catch(function (error) {
       if (error instanceof AuthError) throw error;
       throw new AuthError('network', error && error.message);
@@ -138,19 +139,21 @@
    * Buyer self sign-up. Administrators create Stall Client accounts; nobody can sign up as admin or stall.
    * Resolves with the new session (the buyer is signed in). Errors: AuthError code 'taken' | 'network'.
    */
-  var USERNAME_RULE = /^[a-z0-9._]{3,20}$/;
+  // Same rule as the back end's registration trigger (notes/api/authentication/supabase-auth.md):
+  // 3 to 32 characters, starts with a letter or number, then letters, numbers, underscores or hyphens.
+  var USERNAME_RULE = /^[a-z0-9][a-z0-9_-]{2,31}$/;
 
   function signUpWithSupabase(fullName, username, password) {
     return getClient().then(function (sb) {
-      // A database trigger creates the profiles row (role 'buyer') from this metadata; see notes/02-modules-plan.md, Sign-up contract.
       return sb.auth.signUp({
         email: username + '@' + (config.usernameEmailDomain || 'quickie.local'),
         password: password,
-        options: { data: { full_name: fullName, username: username } }
+        options: { data: { full_name: fullName } } // the trigger takes the username from the email and always sets role 'buyer'
       }).then(function (result) {
         if (result.error) {
           var msg = String(result.error.message || '').toLowerCase();
-          throw new AuthError(msg.indexOf('already') >= 0 || msg.indexOf('exists') >= 0 ? 'taken' : 'network', result.error.message);
+          var taken = result.error.code === 'user_already_exists' || msg.indexOf('already') >= 0 || msg.indexOf('exists') >= 0;
+          throw new AuthError(taken ? 'taken' : 'network', result.error.message);
         }
         if (!result.data.session) throw new AuthError('network', 'Email confirmation must be turned off for Quickie usernames.');
       });
