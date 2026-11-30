@@ -371,7 +371,7 @@
     return {
       id: r.id, number: r.order_number, stallId: r.stall_id, stallName: r.stall_name, total: Number(r.total),
       status: r.status, paymentMode: r.payment_mode, paymentStatus: r.payment_status, pickupTime: r.pickup_time,
-      createdAt: r.created_at, qrToken: null, // the QR token comes with Cycle 4 (Payment)
+      createdAt: r.created_at, qrToken: r.qr_token || null, paidAt: r.paid_at || null, // qr_token and paid_at: get-orders v2 (Cycle 4)
       items: (r.items || []).map(function (i) {
         return { foodItemId: i.food_item_id, name: i.name, quantity: i.quantity, unitPrice: Number(i.unit_price) };
       })
@@ -426,9 +426,44 @@
     }
   };
 
-  // Browsing (Cycle 2) and placing orders (Cycle 3) are connected. Payment, tracking and cancelling (Cycles 4 and 6)
-  // are not yet; the direct-table code above predates the Edge Functions rule and is replaced when they are documented.
-  var store = Object.assign(auth.notConnected(Object.assign({}, preview, supabaseStore)), catalogApi, orderApi);
+  /* ---------- Cycle 4 Edge Functions: payment (notes/api/payment/) ---------- */
+
+  var PAYMENT_ERRORS = {
+    ORDER_NOT_FOUND: ['gone', 'These orders could not be found. They may belong to another account.'],
+    ALREADY_PAID: ['paid', 'This order is already paid, so its payment method can’t change.'],
+    ORDER_LOCKED: ['locked', 'This order is no longer waiting for payment (it’s being prepared, ready, cancelled or voided), so it can’t be changed or paid here.'],
+    UNAUTHORIZED: ['auth', 'Your session has ended. Sign in again, then open My orders.'],
+    FORBIDDEN: ['auth', 'Only buyer accounts can pay for orders.'],
+    ACCOUNT_INACTIVE: ['auth', 'This account has been deactivated. Contact the Administrator.']
+  };
+  var PAYMENT_UNCERTAIN = ['NETWORK', 'RETRY_PAYMENT', 'INTERNAL_ERROR', 'AUTH_UNAVAILABLE'];
+
+  function paymentError(fallback) {
+    return function (err) {
+      var code = err && err.code;
+      if (PAYMENT_UNCERTAIN.indexOf(code) !== -1) throw new OrderError('uncertain', fallback);
+      var known = PAYMENT_ERRORS[code];
+      throw new OrderError(known ? known[0] : 'network', known ? known[1] : fallback);
+    };
+  }
+
+  var paymentApi = {
+    setPaymentMode: function (ids, mode) {
+      return auth.callFunction('set-payment-mode', 'PATCH', { order_ids: ids, payment_mode: mode === 'online' ? 'online' : 'cash' })
+        .then(function (rows) { return rows.map(fromOrder); },
+          paymentError('Your choice couldn’t be confirmed because the connection dropped. Press the button again; it’s safe to repeat.'));
+    },
+    // Repeating it is safe: orders already paid online come back unchanged.
+    payOnline: function (ids) {
+      return auth.callFunction('simulate-online-payment', 'POST', { order_ids: ids })
+        .then(function (rows) { return rows.map(fromOrder); },
+          paymentError('The payment couldn’t be confirmed because the connection dropped. Press Pay again; you won’t be charged twice (no real money is used).'));
+    }
+  };
+
+  // Browsing (Cycle 2), placing orders (Cycle 3) and payment (Cycle 4) are connected. My orders, tracking and
+  // cancelling (Cycle 6) are not yet; the direct-table code above predates the Edge Functions rule.
+  var store = Object.assign(auth.notConnected(Object.assign({}, preview, supabaseStore)), catalogApi, orderApi, paymentApi);
 
   window.QuickieBuyerStore = {
     listStalls: store.listStalls,
@@ -439,7 +474,7 @@
     payOnline: store.payOnline,
     listMyOrders: store.listMyOrders,
     cancelOrder: store.cancelOrder,
-    paymentReady: false, // Cycle 4: payment choice, simulated online payment and QR codes
+    paymentReady: true, // Cycle 4 connected: payment choice, simulated online payment and QR codes
     OrderError: OrderError
   };
 })();

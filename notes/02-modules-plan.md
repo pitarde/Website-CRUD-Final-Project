@@ -88,21 +88,17 @@ The back end's record is `api/ordering/` (Emmanuel, Cycle 3). `frontend/js/buyer
 - Pickup time: today, at least **11** minutes from now (the server needs 10; one more covers the trip).
 - After checkout, `buyer/payment.html?orders=<ids>` reads `get-orders?ids=…` and shows a read-only **Order placed · pay cash on pickup** page (order numbers, items, totals, "Back to stalls"). The payment choice, simulated online payment, QR codes and claim codes return with Cycle 4 (`QuickieBuyerStore.paymentReady` switches the page back).
 
-## Module 4 contract (Payment): what the front end needs (for Emmanuel's Cycle 4)
+## Module 4 contract (Payment, connected 2026-11-30)
 
-Written by Ken's side on 2026-11-30 while Cycle 4 is being built. It lists what `buyer/payment.html` already does in its design, so the Edge Functions can match it. Emmanuel's `api/payment/` docs win where they differ; the front end will follow them.
+The back end's record is `api/payment/` (Emmanuel, Cycle 4). `frontend/js/buyer-store.js` and `frontend/js/payment.js` follow it.
 
-**The page today:** after checkout, `payment.html?orders=<ids>` shows the orders, lets the buyer pick **Cash upon claiming** or **Pay online (simulated)**, then shows a confirmation with **one QR code per order** and a 6-character **claim code** under it. Until Cycle 4 exists it shows a read-only "Order placed" page (`QuickieBuyerStore.paymentReady = false`).
-
-What the page needs:
-
-1. **Read the orders with their QR token.** Either `get-orders` returns `qr_token` from Cycle 4 on, or a new function does. The page builds the QR text as `QUICKIE|<order_number>|<qr_token>` and the claim code as the first 6 characters of `qr_token` without dashes, upper-cased (module 5's stall scanner accepts either). If Emmanuel prefers the server to return the QR text or the claim code instead, the page can use those.
-2. **Choose cash** for orders just placed (they start as cash/unpaid): no server call is needed if nothing changes. Switching an order **from online back to cash** is only needed if an order was set to online and not yet paid.
-3. **Pay online (simulated)** for one or more of the buyer's own orders in one step (a multi-stall checkout pays all its orders together). Result: `payment_mode = 'online'`, `payment_status = 'paid_online'`, `paid_at` set. Only the buyer's own orders that are `ongoing` and `unpaid`; no real money moves. It should be safe to press twice (paying an already-paid order returns it unchanged, not an error).
-4. **Errors the page shows:** order not found or not yours; already paid; no longer Ongoing (preparing, ready, cancelled, void), so the method can't change; session ended; account deactivated.
-5. **Return the updated orders** in the same shape as `get-orders` (with `qr_token`), so the confirmation can draw the QR codes straight away.
-
-Not needed in Cycle 4: refunds, real gateways (GCash, Maya), receipts.
+- After checkout, `buyer/payment.html?orders=<ids>` reads `get-orders` (v2, now with `qr_token` and `paid_at`) and offers **Cash upon claiming** or **Pay online (simulated)**.
+- Cash: `set-payment-mode` with `payment_mode: 'cash'` (method only; stays Unpaid). Online: the practice pay screen calls `simulate-online-payment` with all the checkout's order ids (one step for a multi-stall checkout). "Test a failed payment" never calls the server.
+- If the answer to a payment is lost (`NETWORK`, `RETRY_PAYMENT`, `INTERNAL_ERROR`, `AUTH_UNAVAILABLE`), the page re-reads `get-orders`; if the orders are now paid it shows the confirmation, otherwise it asks the buyer to press Pay again (safe to repeat).
+- **The confirmation is built from each order's `payment_status`**, never from the page address: badges read Paid Online, Paid Cash, or Unpaid · pay ₱X on pickup; mixed states are shown per order. An order set to online but not paid goes back to the payment step after a reload.
+- One QR code per order (`QUICKIE|<order_number>|<qr_token>`) and the 6-character claim code under it. If the QR library can't load, the claim code is shown, not the order number alone.
+- Errors shown: `ORDER_NOT_FOUND`, `ALREADY_PAID`, `ORDER_LOCKED`, session ended, account deactivated.
+- Checkout's button is "Continue to payment" again (`QuickieBuyerStore.paymentReady = true`).
 
 ## Module 5 contract (Order Management)
 
