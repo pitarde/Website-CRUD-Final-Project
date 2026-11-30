@@ -255,3 +255,6 @@
   .detail-row strong { text-align: left; }
   .live-banner { flex-wrap: wrap; }
 }
+
+/* History comes 100 past orders at a time. */
+.load-more { display: block; min-height: 48px; margin: 16px auto 0; padding: 0 20px; border-radius: 12px; font-weight: 750; cursor: pointer; }

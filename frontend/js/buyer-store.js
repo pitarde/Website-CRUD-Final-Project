@@ -372,6 +372,9 @@
       id: r.id, number: r.order_number, stallId: r.stall_id, stallName: r.stall_name, total: Number(r.total),
       status: r.status, paymentMode: r.payment_mode, paymentStatus: r.payment_status, pickupTime: r.pickup_time,
       createdAt: r.created_at, qrToken: r.qr_token || null, paidAt: r.paid_at || null, // qr_token and paid_at: get-orders v2 (Cycle 4)
+      readyAt: r.ready_at || null, claimDeadline: r.claim_deadline || null, completedAt: r.completed_at || null,
+      voidedAt: r.voided_at || null, // for cancelled orders this is the cancellation time
+      prepMin: r.prep_min == null ? null : r.prep_min, prepMax: r.prep_max == null ? null : r.prep_max, // list-my-orders (Cycle 6)
       items: (r.items || []).map(function (i) {
         return { foodItemId: i.food_item_id, name: i.name, quantity: i.quantity, unitPrice: Number(i.unit_price) };
       })
@@ -461,9 +464,52 @@
     }
   };
 
-  // Browsing (Cycle 2), placing orders (Cycle 3) and payment (Cycle 4) are connected. My orders, tracking and
-  // cancelling (Cycle 6) are not yet; the direct-table code above predates the Edge Functions rule.
-  var store = Object.assign(auth.notConnected(Object.assign({}, preview, supabaseStore)), catalogApi, orderApi, paymentApi);
+  /* ---------- Cycle 6 Edge Functions: My orders, tracking and cancelling (notes/api/tracking/) ---------- */
+
+  var HISTORY_PAGE = 100;
+
+  var trackingApi = {
+    // Every active order plus `historyPages` × 100 of the newest past orders. Active orders come back on every
+    // page, so results are de-duplicated by id. The array gets `hasMoreHistory` when an older page may exist.
+    listMyOrders: function (historyPages) {
+      var pages = Math.max(1, historyPages || 1);
+      var calls = [];
+      for (var p = 0; p < pages; p++) calls.push(auth.callFunction('list-my-orders?limit=' + HISTORY_PAGE + '&offset=' + (p * HISTORY_PAGE), 'GET'));
+      return Promise.all(calls).then(function (results) {
+        var seen = {};
+        var out = [];
+        results.forEach(function (rows) {
+          (rows || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = true; out.push(fromOrder(r)); } });
+        });
+        var lastPast = (results[results.length - 1] || []).filter(function (r) { return ['completed', 'cancelled', 'void'].indexOf(r.status) !== -1; });
+        out.sort(function (a, b) { return b.createdAt.localeCompare(a.createdAt) || (b.id < a.id ? -1 : 1); });
+        out.hasMoreHistory = lastPast.length === HISTORY_PAGE;
+        return out;
+      }, function (err) {
+        throw new OrderError('network', err && err.code === 'UNAUTHORIZED' ? 'Your session has ended. Sign in again.' : 'Your orders could not be loaded. Check your connection.');
+      });
+    },
+
+    // Repeating it is safe: an order that is already cancelled comes back unchanged and its stock is not returned twice.
+    cancelOrder: function (id) {
+      return auth.callFunction('cancel-order', 'POST', { order_id: id }).then(fromOrder, function (err) {
+        var code = err && err.code;
+        if (['NETWORK', 'RETRY_ORDER', 'INTERNAL_ERROR', 'AUTH_UNAVAILABLE'].indexOf(code) !== -1) {
+          throw new OrderError('uncertain', 'The cancellation couldn’t be confirmed. Press Cancel order again; it’s safe to repeat.');
+        }
+        throw new OrderError(code === 'ORDER_LOCKED' ? 'locked' : code === 'ORDER_NOT_FOUND' ? 'gone' : 'network',
+          code === 'ORDER_LOCKED' ? 'The stall has already started this order, so it can’t be cancelled any more.' :
+          code === 'ORDER_NOT_FOUND' ? 'This order could not be found. The list was refreshed.' :
+          code === 'UNAUTHORIZED' ? 'Your session has ended. Sign in again.' :
+          code === 'ACCOUNT_INACTIVE' ? 'This account has been deactivated. Contact the Administrator.' :
+          'The order could not be cancelled. Try again.');
+      });
+    }
+  };
+
+  // Every buyer feature is connected (Cycles 2, 3, 4 and 6). The direct-table code above predates the
+  // Edge Functions rule and is never used; it can be deleted.
+  var store = Object.assign(auth.notConnected(Object.assign({}, preview, supabaseStore)), catalogApi, orderApi, paymentApi, trackingApi);
 
   window.QuickieBuyerStore = {
     listStalls: store.listStalls,

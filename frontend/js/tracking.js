@@ -15,7 +15,7 @@
   var LABEL = { ongoing: 'Ongoing', preparing: 'Preparing', ready: 'Ready for Pickup', completed: 'Completed', cancelled: 'Cancelled', void: 'Order Void' };
   var BADGE = { ongoing: 'is-ongoing', preparing: 'is-ongoing', ready: 'is-ready', completed: 'is-complete', cancelled: 'is-cancelled', void: 'is-cancelled' };
 
-  var state = { orders: [], lastStatus: {}, loaded: false, query: '', drawnQr: {} };
+  var state = { orders: [], lastStatus: {}, loaded: false, query: '', drawnQr: {}, historyPages: 1, hasMore: false };
 
   function time(iso) { return iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''; }
   function dateTime(iso) {
@@ -24,7 +24,7 @@
     return (today ? 'Today' : d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })) + ' · ' + time(iso);
   }
   function itemsText(o) { return o.items.map(function (i) { return i.name + ' × ' + i.quantity; }).join(' · '); }
-  function claimCode(token) { return String(token || '').replace(/-/g, '').slice(0, 6).toUpperCase(); }
+  var claimCode = window.QuickieQR.claimCode;
   function findOrder(id) { return state.orders.filter(function (o) { return o.id === id; })[0]; }
 
   function headline(o) {
@@ -140,6 +140,7 @@
       '</article>';
     }).join('');
     $('history-status').textContent = shown.length + (shown.length === 1 ? ' order' : ' orders') + ' shown';
+    $('load-more').hidden = !state.hasMore;
     var empty = $('history-empty');
     empty.hidden = shown.length > 0;
     if (!shown.length) {
@@ -149,6 +150,18 @@
   }
 
   $('history-search').addEventListener('input', function (e) { state.query = e.target.value; renderHistory(); });
+
+  // History comes 100 past orders at a time (list-my-orders); search only looks through what is loaded.
+  $('load-more').addEventListener('click', function () {
+    var btn = $('load-more');
+    btn.disabled = true;
+    btn.textContent = 'Loading older orders…';
+    state.historyPages++;
+    load().then(function () {
+      btn.disabled = false;
+      btn.textContent = 'Load older orders';
+    });
+  });
 
   /* ---------- Loading and live updates ---------- */
 
@@ -173,7 +186,8 @@
   var loading = null;
   function load(manual) {
     if (loading) return loading;
-    loading = store.listMyOrders().then(function (orders) {
+    loading = store.listMyOrders(state.historyPages).then(function (orders) {
+      state.hasMore = Boolean(orders.hasMoreHistory);
       announceChanges(orders);
       var changed = !state.loaded || orders.length !== state.orders.length ||
         orders.some(function (o) { return state.lastStatus[o.id] !== o.status || (findOrder(o.id) || {}).paymentStatus !== o.paymentStatus; });
@@ -186,6 +200,7 @@
       $('count-history').textContent = orders.length - active;
       $('updated-at').textContent = 'Last updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
       if (changed) { renderActive(); renderHistory(); } // keep QR codes steady when nothing changed
+      else $('load-more').hidden = !state.hasMore;
       if (manual) ui.toast('Order status refreshed.');
     }).catch(function (error) {
       $('active-list').setAttribute('aria-busy', 'false');
@@ -196,7 +211,6 @@
 
   $('refresh').addEventListener('click', function () { load(true); });
   setInterval(function () { if (!document.hidden) load(); }, 10000);
-  window.addEventListener('storage', function (e) { if (e.key === 'quickie.preview.db') load(); }); // stall tab changed an order
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
 
   /* ---------- Tabs ---------- */
@@ -245,17 +259,27 @@
   });
 
   cancelConfirm.addEventListener('click', function () {
-    if (!cancelling) return;
+    if (!cancelling || cancelConfirm.disabled) return; // no double submission while pending
+    var target = cancelling;
     cancelConfirm.disabled = true;
     cancelConfirm.textContent = 'Cancelling…';
-    store.cancelOrder(cancelling.id).then(function () {
+    $('cancel-error').textContent = '';
+    store.cancelOrder(target.id).then(function () {
       cancelDialog.close();
-      ui.toast(cancelling.number + ' was cancelled.', 'success');
+      ui.toast(target.number + ' was cancelled. Its food went back on the menu.', 'success');
       return load();
     }).catch(function (error) {
-      $('cancel-error').textContent = error.message || 'The order could not be cancelled. Try again.';
-      cancelConfirm.textContent = 'Cancel order';
-      return load();
+      return load().then(function () {
+        var now = findOrder(target.id);
+        if (error.code === 'uncertain' && now && now.status === 'cancelled') { // it went through; the answer was lost
+          cancelDialog.close();
+          ui.toast(target.number + ' was cancelled. Its food went back on the menu.', 'success');
+          return;
+        }
+        $('cancel-error').textContent = error.message || 'The order could not be cancelled. Try again.';
+        cancelConfirm.textContent = 'Cancel order';
+        cancelConfirm.disabled = !(now && now.status === 'ongoing'); // only an Ongoing order can still be cancelled
+      });
     });
   });
 

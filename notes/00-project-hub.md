@@ -67,7 +67,9 @@ Workflow (agreed 2026-11-30):
 | 2026-11-29 | Module 9 front end (`frontend/admin/analytics.html`): Last 7 / 30 days with comparison, sales and order trend charts, stall activity, buyer activity, top stalls and items, CSV export | Done, preview mode |
 | — | Module 8 back end: `admin-accounts` Edge Function, `admin_set_account_active`, `is_active` on `profiles` and `stalls`, admin RLS, `settings` (see `02-modules-plan.md`, Module 8 contract) | Emman |
 | — | Before hosting: add a version tag to script and CSS links (for example `app.js?v=2`) so browsers don't keep old cached files | Ken |
-| — | Module 6 back end: `cancel_order` function; buyer reads own orders with stall prep time (see `02-modules-plan.md`, Module 6 contract) | Emman |
+| 2026-11-30 | Module 6 back end: `list-my-orders`, `cancel-order` (`api/tracking/`) | Done (Emman) |
+| 2026-11-30 | Module 6 front end connected: My orders with live status, QR codes, history with Load older orders, safe cancel | Done, needs black-box testing |
+| — | Cycle 6 black-box tests (Google Doc → Testing → Cycle 6) | **Ken and Emman** |
 | — | Test the QR camera scan on a real device (pane blocks cameras; needs `localhost` or an `https://` host) | **Ken to do** |
 | 2026-11-30 | Module 5 back end: `get-stall-orders`, `set-order-status`, `find-order-by-token`, `complete-order`, auto-void every minute (`api/order-management/`) | Done (Emman) |
 | 2026-11-30 | Module 5 front end connected: stall order queue, Start preparing → Mark ready → Claim (server-checked QR or claim code, cash collected, Complete) | Done, needs black-box testing (camera on a real phone) |

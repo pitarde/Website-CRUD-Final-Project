@@ -111,13 +111,14 @@ The back end's record is `api/order-management/` (Emmanuel, Cycle 5). `frontend/
 - Errors shown: `INVALID_PROOF`, `AMBIGUOUS_CODE` (scan the full QR instead), `PROOF_MISMATCH`, `ORDER_VOID`, `ORDER_STATUS_CHANGED`, `CASH_REQUIRED`, `INVALID_STATUS`, `ORDER_NOT_FOUND`, `STALL_NOT_FOUND`, session ended, account deactivated.
 - The Sales report's `listOrdersSince` stays "not connected" until Cycle 7.
 
-## Module 6 contract (Order Tracking and History)
+## Module 6 contract (Order Tracking and History, connected 2026-11-30)
 
-What `frontend/js/buyer-store.js` (`listMyOrders`, `cancelOrder`) expects. Emman: confirm or tell Ken what to change.
+The back end's record is `api/tracking/` (Emmanuel, Cycle 6). `frontend/js/buyer-store.js` and `frontend/js/tracking.js` follow it.
 
-- Buyers read their own orders (RLS `buyer_id = auth.uid()`), newest first, with `ready_at, claim_deadline, completed_at, voided_at, qr_token`, `stalls(name, prep_min, prep_max)`, and `order_items(quantity, unit_price, food_items(name))`.
-- **`cancel_order(p_order_id uuid)`**: only the order's buyer, only while `status = 'ongoing'`. Sets `status = 'cancelled'`, `voided_at = now()`, and adds the `order_items` quantities back to `food_items.quantity`. If the status is no longer `ongoing`, raise an error mentioning `status`.
-- Live updates: the page re-reads every 10 seconds; with Supabase, Realtime on `orders` can replace polling later.
+- My orders (`buyer/orders.html`): `list-my-orders` returns every active order plus 100 past orders per page. The page re-reads every 10 seconds while visible, when the tab comes back and on Refresh, de-duplicates by order id, and shows **Load older orders** when a full page of history came back. Search looks through the loaded history.
+- Active orders show their live status, prep estimate (`prep_min`/`prep_max`), claim countdown, QR code and claim code (`qr_token` is only sent for active orders).
+- Cancel: `cancel-order` while the order is Ongoing. Only one request at a time; if the answer is lost the list is re-read and a now-cancelled order counts as done (repeating is safe). If the stall started the order first (`ORDER_LOCKED`), the dialog says so and Cancel stays off. `voided_at` is shown as the cancellation time for cancelled orders and the void time for voided ones.
+- "Pay online instead" opens the Module 4 payment page for that order.
 
 ## Module 7 contract (Stall Sales Report)
 
