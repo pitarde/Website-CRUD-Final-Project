@@ -14,7 +14,8 @@
   var busy = false;
 
   // Same rule as the stall's scanner: first 6 characters of the QR token, for typing if a camera can't be used.
-  function claimCode(token) { return String(token || '').replace(/-/g, '').slice(0, 6).toUpperCase(); }
+  var claimCode = window.QuickieQR.claimCode;
+  function paidOnline(o) { return o.paymentStatus === 'paid_online'; }
 
   function total() { return orders.reduce(function (s, o) { return s + o.total; }, 0); }
   function method() { return document.querySelector('input[name="method"]:checked').value; }
@@ -85,7 +86,7 @@
     setBusy(true, 'Confirming…');
     store.setPaymentMode(ids, 'cash').then(function (updated) {
       orders = updated;
-      showConfirmation('cash');
+      showConfirmation();
     }).catch(function (error) {
       setBusy(false);
       renderMethod();
@@ -126,10 +127,22 @@
       orders = updated;
       simBusy(false);
       sim.close();
-      showConfirmation('online');
+      showConfirmation();
     }).catch(function (error) {
-      simBusy(false);
-      $('sim-error').textContent = error.message || 'The payment did not go through. Try again.';
+      if (error.code !== 'uncertain') {
+        simBusy(false);
+        $('sim-error').textContent = error.message || 'The payment did not go through. Try again.';
+        return;
+      }
+      // The answer was lost: check what the server recorded before asking the buyer to press again.
+      return store.getOrders(ids).then(function (fresh) {
+        simBusy(false);
+        if (fresh.every(paidOnline)) { orders = fresh; sim.close(); showConfirmation(); return; }
+        $('sim-error').textContent = error.message;
+      }, function () {
+        simBusy(false);
+        $('sim-error').textContent = error.message;
+      });
     });
   });
 
@@ -145,7 +158,8 @@
 
   /* ---------- Confirmation ---------- */
 
-  function showConfirmation(mode, reopened) {
+  // Wording and badges come from each order's payment_status on the server, never from the URL (#done).
+  function showConfirmation(reopened) {
     $('pay-view').hidden = true;
     $('confirm-view').hidden = false;
     var stepPay = $('step-payment');
@@ -157,12 +171,14 @@
     stepConfirm.classList.add('is-active');
     stepConfirm.setAttribute('aria-current', 'step');
 
-    var paid = mode === 'online';
-    $('confirm-eyebrow').textContent = paid ? 'PAID ONLINE (SIMULATED)' : 'ORDER CONFIRMED · PAY ON PICKUP';
+    var paid = orders.every(paidOnline);
+    var unpaid = orders.filter(function (o) { return o.paymentStatus === 'unpaid'; });
+    var due = unpaid.reduce(function (s, o) { return s + o.total; }, 0);
+    $('confirm-eyebrow').textContent = paid ? 'PAID ONLINE (SIMULATED)' : unpaid.length === orders.length ? 'ORDER CONFIRMED · PAY ON PICKUP' : 'ORDER CONFIRMED';
     $('confirm-title').textContent = orders.length > 1 ? 'Your orders are on their way to the stalls' : 'Your order is on its way to the stall';
     $('confirm-text').textContent = paid
       ? 'Your simulated payment is recorded. No real money was charged. Show ' + (orders.length > 1 ? 'each QR code at its stall' : 'this QR code') + ' when you claim your food.'
-      : 'Pay ' + money(total()) + ' in cash when you claim your food. Show ' + (orders.length > 1 ? 'each QR code at its stall' : 'this QR code') + ' so the stall can find your order.';
+      : 'Pay ' + money(due) + ' in cash when you claim your food. Show ' + (orders.length > 1 ? 'each QR code at its stall' : 'this QR code') + ' so the stall can find your order.';
 
     $('qr-list').innerHTML = orders.map(function (o, index) {
       return '<article class="qr-card" aria-label="Order ' + esc(o.number) + ' at ' + esc(o.stallName) + '">' +
@@ -171,7 +187,8 @@
           '<p class="eyebrow">' + esc(o.stallName.toUpperCase()) + '</p>' +
           '<p class="qr-number">Order <strong>' + esc(o.number) + '</strong></p>' +
           '<p class="claim-code">Claim code <strong>' + esc(claimCode(o.qrToken)) + '</strong></p>' +
-          '<p><span class="badge ' + (paid ? 'is-paid' : 'is-unpaid') + '">' + (paid ? 'Paid Online' : 'Pay ' + money(o.total) + ' on pickup') + '</span></p>' +
+          '<p><span class="badge ' + (o.paymentStatus === 'unpaid' ? 'is-unpaid' : 'is-paid') + '">' +
+            (o.paymentStatus === 'paid_online' ? 'Paid Online' : o.paymentStatus === 'paid_cash' ? 'Paid Cash' : 'Unpaid · pay ' + money(o.total) + ' on pickup') + '</span></p>' +
           '<p class="muted small">' + (o.pickupTime ? 'Pickup at ' + timeText(o.pickupTime) : 'Pick up when it’s ready') + ' · claim within 30 minutes</p>' +
           '<button class="copy-button" type="button" data-copy="' + esc(o.number) + '">Copy order number</button>' +
         '</div></article>';
@@ -244,10 +261,12 @@
       showError('Order ' + closed.map(function (o) { return o.number; }).join(', ') + ' was ' + (closed[0].status === 'void' ? 'voided' : 'cancelled') + ', so it can’t be paid.');
       return;
     }
-    var allPaid = orders.every(function (o) { return o.paymentStatus === 'paid_online'; });
-    if (allPaid || location.hash === '#done') {
+    // Paid, or cash already confirmed (#done after a reload): show the QR codes. An order set to online
+    // but not yet paid goes back to the payment step, so it is never shown as paid.
+    var settled = orders.every(function (o) { return o.paymentStatus !== 'unpaid' || o.paymentMode === 'cash'; });
+    if (orders.every(paidOnline) || (location.hash === '#done' && settled) || orders.some(function (o) { return o.status !== 'ongoing'; })) {
       $('pay-view').hidden = true;
-      showConfirmation(allPaid ? 'online' : orders[0].paymentMode, true);
+      showConfirmation(true);
       return;
     }
     $('pay-view').hidden = false;

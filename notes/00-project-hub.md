@@ -70,7 +70,9 @@ Workflow (agreed 2026-11-30):
 | — | Module 6 back end: `cancel_order` function; buyer reads own orders with stall prep time (see `02-modules-plan.md`, Module 6 contract) | Emman |
 | — | Test the QR camera scan on a real device (pane blocks cameras; needs `localhost` or an `https://` host) | **Ken to do** |
 | — | Module 5 back end: `set_order_status`, `complete_order`, `void_expired_orders` (scheduled), `ready_at` / `claim_deadline` / `voided_at` columns (see `02-modules-plan.md`, Module 5 contract) | Emman |
-| — | Module 4 (Payment): front-end needs written in `02-modules-plan.md` → Module 4 contract; waiting for `api/payment/` docs | Emman working |
+| 2026-11-30 | Module 4 back end: `set-payment-mode`, `simulate-online-payment`, `get-orders` v2 (`api/payment/`) | Done (Emman) |
+| 2026-11-30 | Module 4 front end connected: payment choice, simulated online payment (safe retry), confirmation with real QR codes and claim codes per order | Done, needs black-box testing |
+| — | Cycle 4 black-box tests (Google Doc → Testing → Cycle 4) | **Ken and Emman** |
 | 2026-11-30 | Module 3 back end: `place-orders`, `get-orders` (`api/ordering/`) | Done (Emman) |
 | 2026-11-30 | Module 3 front end connected: checkout places real orders (one per stall, stock reserved, safe retry), read-only "Order placed" page | Done, needs black-box testing |
 | 2026-11-30 | Cycle 3 (Ordering) tested and done by Ken and Emman | Done |
