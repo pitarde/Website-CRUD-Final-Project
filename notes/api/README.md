@@ -14,4 +14,8 @@ Only authentication uses Supabase Auth directly. All application CRUD passes thr
 
 Migration: `20261129152449_cycle_01_profiles_api_only`.
 
-Verified: deployment status and SQL grants. Pending: Auth settings, privileged account provisioning, registration/login and authenticated HTTP tests. No frontend changes.
+Verified: database schema, SQL permissions, Edge Function deployment, initial administrator provisioning, and successful initial account registration.
+
+Auth configuration: completed.
+
+Pending: frontend integration and Cycle 1 black-box testing.
