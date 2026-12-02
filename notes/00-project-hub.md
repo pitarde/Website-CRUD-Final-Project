@@ -64,7 +64,7 @@ Workflow (agreed 2026-11-30):
 | 2026-11-29 | Module 6 front end (`frontend/buyer/orders.html`): active order cards with progress, live updates, QR + claim code, claim countdown, cancel while Ongoing (stock returned), "Pay online instead"; searchable history with details | Done, preview mode |
 | 2026-11-29 | Module 7 front end (`frontend/stall/reports.html`): Today vs. same time yesterday and Last 7 days vs. the 7 before, sales chart, order breakdown, best sellers, CSV export | Done, preview mode |
 | 2026-12-02 | Module 8 front end (frontend/admin/): dashboard, accounts, and grace-period settings connected to the Administrator Edge Functions | Done, needs black-box testing |
-| 2026-11-29 | Module 9 front end (`frontend/admin/analytics.html`): Last 7 / 30 days with comparison, sales and order trend charts, stall activity, buyer activity, top stalls and items, CSV export | Done, preview mode |
+| 2026-12-02 | Module 9 front end (frontend/admin/analytics.html): system sales, order trends, stall and buyer activity, top stalls/items, and CSV export connected to Edge Functions | Done, needs black-box testing |
 | 2026-12-02 | Module 8 back end: admin-accounts, admin-settings, admin-stalls, and admin-orders Edge Functions | Done (Emman) |
 | — | Before hosting: add a version tag to script and CSS links (for example `app.js?v=2`) so browsers don't keep old cached files | Ken |
 | 2026-11-30 | Module 6 back end: `list-my-orders`, `cancel-order` (`api/tracking/`) | Done (Emman) |
