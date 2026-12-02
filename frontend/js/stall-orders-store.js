@@ -8,7 +8,7 @@
  *   setStatus(id, 'preparing' | 'ready')  -> updated order
  *   findByToken(proof)                    -> the stall's order for a scanned QR text or typed claim code, or null
  *   complete(id, { token, cashReceived }) -> completed order (cash recorded in the same step for unpaid orders)
- *   listOrdersSince(iso)                  -> not connected until Cycle 7 (Sales report)
+ *   listOrdersSince(iso)                  -> this stall's report orders, oldest first
  *
  * Order shape: { id, number, buyerName, status, paymentMode, paymentStatus, total, items: [{ foodItemId, name, quantity, unitPrice }],
  *                pickupTime, createdAt, readyAt, claimDeadline, paidAt, completedAt, voidedAt }
@@ -90,11 +90,29 @@
     }).then(fromOrder, fail('Completing the order couldn’t be confirmed. Press Complete again; it won’t record the payment twice.'));
   }
 
-  var notYet = auth.notConnected({ listOrdersSince: null }); // Sales report: Cycle 7
+  // Report reads use a separate endpoint so the server can include orders placed before the
+  // reporting window when they were completed inside it. Keep one `until` boundary across
+  // every page and de-duplicate defensively if rows shift during pagination.
+  function listOrdersSince(sinceIso) {
+    var until = new Date().toISOString();
+    var all = [];
+    var seen = new Set();
+    function page(offset) {
+      var path = 'get-stall-report-orders?since=' + encodeURIComponent(sinceIso) +
+        '&until=' + encodeURIComponent(until) + '&limit=' + PAGE + '&offset=' + offset;
+      return auth.callFunction(path, 'GET').then(function (rows) {
+        (rows || []).forEach(function (r) {
+          if (!seen.has(r.id)) { seen.add(r.id); all.push(fromOrder(r)); }
+        });
+        return rows && rows.length === PAGE ? page(offset + PAGE) : all;
+      });
+    }
+    return page(0).catch(fail('Sales data could not be loaded. Check your connection.'));
+  }
 
   window.QuickieStallOrders = {
     listOrders: listOrders,
-    listOrdersSince: notYet.listOrdersSince,
+    listOrdersSince: listOrdersSince,
     setStatus: setStatus,
     findByToken: findByToken,
     complete: complete,

@@ -69,6 +69,8 @@ Workflow (agreed 2026-11-30):
 | — | Before hosting: add a version tag to script and CSS links (for example `app.js?v=2`) so browsers don't keep old cached files | Ken |
 | 2026-11-30 | Module 6 back end: `list-my-orders`, `cancel-order` (`api/tracking/`) | Done (Emman) |
 | 2026-11-30 | Module 6 front end connected: My orders with live status, QR codes, history with Load older orders, safe cancel | Done, needs black-box testing |
+| 2026-12-02 | Module 7 back end: `get-stall-report-orders` Edge Function (`api/stall-sales/`) | Done (Emman) |
+| 2026-12-02 | Module 7 front end connected: sales report loads paginated stall orders, uses Manila date ranges, charts outcomes and best sellers, exports CSV | Done, needs black-box testing |
 | — | Cycle 6 black-box tests (Google Doc → Testing → Cycle 6) | **Ken and Emman** |
 | — | Test the QR camera scan on a real device (pane blocks cameras; needs `localhost` or an `https://` host) | **Ken to do** |
 | 2026-11-30 | Module 5 back end: `get-stall-orders`, `set-order-status`, `find-order-by-token`, `complete-order`, auto-void every minute (`api/order-management/`) | Done (Emman) |

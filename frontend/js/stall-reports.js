@@ -9,10 +9,34 @@
   var money = ui.money;
   var $ = function (id) { return document.getElementById(id); };
   var DAY = 86400000;
+  var MANILA_TZ = 'Asia/Manila';
+  var MANILA_OFFSET = 8 * 60 * 60 * 1000;
+  var dateParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: MANILA_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', hourCycle: 'h23'
+  });
+  var dayFormatter = new Intl.DateTimeFormat(undefined, { timeZone: MANILA_TZ, weekday: 'short' });
+  var longDayFormatter = new Intl.DateTimeFormat(undefined, {
+    timeZone: MANILA_TZ, weekday: 'long', month: 'short', day: 'numeric'
+  });
 
   var state = { orders: [], period: 'daily', report: null, stallName: '' };
 
-  function startOfDay(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  function manilaParts(d) {
+    var parts = {};
+    dateParts.formatToParts(new Date(d)).forEach(function (p) { parts[p.type] = p.value; });
+    return parts;
+  }
+  function startOfManilaDay(d) {
+    var p = manilaParts(d);
+    // Manila has no DST; midnight in Asia/Manila is UTC midnight minus eight hours.
+    return new Date(Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day)) - MANILA_OFFSET);
+  }
+  function manilaHour(d) { return Number(manilaParts(d).hour); }
+  function manilaDateKey(d) {
+    var p = manilaParts(d);
+    return p.year + '-' + p.month + '-' + p.day;
+  }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function hourLabel(h) { return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
   function shortMoney(v) { return v >= 1000 ? '₱' + (v / 1000).toFixed(v >= 10000 ? 0 : 1) + 'k' : '₱' + Math.round(v); }
@@ -21,7 +45,7 @@
 
   function ranges(period) {
     var now = new Date();
-    var today = startOfDay(now);
+    var today = startOfManilaDay(now);
     if (period === 'daily') {
       var elapsed = now - today;
       return { from: today, to: now, prevFrom: new Date(today - DAY), prevTo: new Date(today - DAY + elapsed), label: 'Today', prevLabel: 'same time yesterday' };
@@ -30,7 +54,7 @@
     return { from: from, to: now, prevFrom: new Date(from - 7 * DAY), prevTo: from, label: 'Last 7 days', prevLabel: 'the 7 days before' };
   }
 
-  function inRange(iso, from, to) { var t = new Date(iso).getTime(); return t >= from.getTime() && t < to.getTime() + 1; }
+  function inRange(iso, from, to) { var t = new Date(iso).getTime(); return t >= from.getTime() && t < to.getTime(); }
 
   function buildReport(period) {
     var r = ranges(period);
@@ -54,12 +78,12 @@
     // Trend buckets: hours of today, or each of the last 7 days.
     var buckets = [];
     if (period === 'daily') {
-      var hours = completed.map(function (o) { return new Date(o.completedAt).getHours(); });
+      var hours = completed.map(function (o) { return manilaHour(o.completedAt); });
       var first = Math.min.apply(null, [7].concat(hours));
       var last = Math.max.apply(null, [18].concat(hours));
       for (var h = first; h <= last; h++) buckets.push({ key: h, label: hourLabel(h), long: hourLabel(h) + '–' + hourLabel(h + 1), sales: 0, orders: 0 });
       completed.forEach(function (o) {
-        var b = buckets.filter(function (x) { return x.key === new Date(o.completedAt).getHours(); })[0];
+        var b = buckets.filter(function (x) { return x.key === manilaHour(o.completedAt); })[0];
         b.sales += o.total; b.orders += 1;
       });
     } else {
@@ -67,13 +91,13 @@
         var day = new Date(r.from.getTime() + d * DAY);
         buckets.push({
           key: day.toDateString(),
-          label: day.toLocaleDateString([], { weekday: 'short' }),
-          long: day.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }),
+          label: dayFormatter.format(day),
+          long: longDayFormatter.format(day),
           sales: 0, orders: 0
         });
       }
       completed.forEach(function (o) {
-        var b = buckets.filter(function (x) { return x.key === new Date(o.completedAt).toDateString(); })[0];
+        var b = buckets.filter(function (x) { return x.key === manilaDateKey(o.completedAt); })[0];
         if (b) { b.sales += o.total; b.orders += 1; }
       });
     }
@@ -231,6 +255,7 @@
 
   function csvCell(v) {
     var s = String(v == null ? '' : v);
+    if (typeof v === 'string' && /^[\s]*[=+\-@]/.test(s)) s = "'" + s;
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 
@@ -271,7 +296,7 @@
   /* ---------- Load ---------- */
 
   function load() {
-    var since = new Date(startOfDay(new Date()) - 13 * DAY).toISOString(); // this week and the week before
+    var since = new Date(startOfManilaDay(new Date()) - 13 * DAY).toISOString(); // this week and the week before
     return store.listOrdersSince(since).then(function (orders) {
       state.orders = orders;
       state.loaded = true;
