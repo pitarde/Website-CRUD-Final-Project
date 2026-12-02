@@ -127,17 +127,16 @@ What `frontend/js/stall-orders-store.js` (`listOrdersSince`) expects.
 - Stall clients read their own stall's orders created since a date (`created_at >= since`, oldest first) with the same columns as module 5. The page asks for the last 14 days (this week and the week before) and computes everything in the browser: sales = completed orders by `completed_at`, plus cancelled and voided counts and best sellers.
 - Nothing new on the back end beyond the module 5 columns.
 
-## Module 8 contract (Administrator)
+## Module 8 contract (Administrator, connected 2026-12-02)
 
-What `frontend/js/admin-store.js` expects. Emman: confirm or tell Ken what to change.
+The back end record is notes/api/administrator/. All administrator application data uses Edge Functions; the browser never calls Supabase tables or RPCs.
 
-- RLS: the admin role can read every `profiles`, `stalls`, and `orders` row and update `settings`.
-- `profiles` and `stalls` both need `is_active`. A deactivated account can't sign in (the login page checks `is_active`), and a deactivated stall is hidden from buyers.
-- **Edge Function `admin-accounts`** (uses the service role, checks that the caller is an admin):
-  - `{ action: 'create_stall_client', full_name, username, password, stall_name }` creates the Auth user (`<username>@quickie.local`), its `profiles` row (role `stall`), and its `stalls` row (closed). Return a `message` when the username or stall name is taken.
-  - `{ action: 'update_account', id, full_name, stall_name, password }` updates the name, the stall name, and (when not null) resets the password.
-- **`admin_set_account_active(p_profile_id uuid, p_active boolean)`**: sets `profiles.is_active` and, for a stall client, `stalls.is_active`. An admin can't deactivate themself.
-- `settings` row `grace_period_minutes` (5 to 120, default 30). Module 5's `set_order_status` reads it when an order becomes ready.
+- admin-accounts GET is paginated at 200 rows and returns profiles plus an optional stall object. The front end maps snake_case fields to the existing account shape.
+- admin-accounts POST actions are create_stall_client, update_account, set_active, and reset_password. Create and update preserve the existing credential dialog; passwords are never returned by the API and are cleared from the dialog after it closes.
+- admin-settings GET/PATCH reads and saves grace_period_minutes, restricted to 5 to 120 minutes.
+- admin-stalls GET and admin-orders GET are paginated at 200 rows for the dashboard and future analytics. admin-orders uses a fixed until boundary and may include rows because they were placed, completed, cancelled, or voided during the requested window.
+- The dashboard filters placed orders by created_at, sales by completed_at for completed orders, and void events by voided_at. Calendar dates use Asia/Manila.
+- Server errors USERNAME_TAKEN and STALL_NAME_TAKEN map to the relevant account fields. Other API error messages are shown to the administrator.
 
 ## Module 9 contract (Analytics)
 
