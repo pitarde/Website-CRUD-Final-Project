@@ -138,12 +138,15 @@ The back end record is notes/api/administrator/. All administrator application d
 - The dashboard filters placed orders by created_at, sales by completed_at for completed orders, and void events by voided_at. Calendar dates use Asia/Manila.
 - Server errors USERNAME_TAKEN and STALL_NAME_TAKEN map to the relevant account fields. Other API error messages are shown to the administrator.
 
-## Module 9 contract (Analytics)
+## Module 9 contract (Analytics, connected 2026-12-02)
 
-What `frontend/js/admin-analytics.js` expects.
+The back end reuses the Cycle 8 admin-orders and admin-stalls Edge Functions. The analytics page passes one frozen as-of timestamp as the admin-orders until boundary, pages at 200 rows, and deduplicates by ID.
 
-- `listAllOrdersSince(since)` from module 8: all orders for the last 60 days with `stalls(name)` and `order_items(quantity, unit_price, food_items(name))`, plus `listStalls()`. The page computes the last 7 or 30 days and compares each with the period before it.
-- Supabase returns at most 1,000 rows per request by default. If a 60-day window grows past that, either page the request or add a view or RPC that returns daily totals per stall.
+- Analytics covers the current and previous 7-day or 30-day periods using Asia/Manila calendar dates and half-open ranges.
+- Placed orders use created_at; completed sales use completed_at and status completed. Buyer activity uses the stable buyer UUID returned as buyer_id.
+- Stall and item rankings use historical stall names, item names, quantities, and unit prices from the API response.
+- CSV export uses the same report object shown on screen, keeps numeric cells numeric, and neutralizes spreadsheet formula injection in user-controlled names.
+- The Analytics page is connected, but integrated HTTP, UI, responsive, and CSV black-box testing remain pending.
 
 ## Out of scope (matches the paper's limitations)
 

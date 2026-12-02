@@ -111,7 +111,7 @@
       });
     },
 
-    listAllOrdersSince: function (sinceIso) {
+    listAllOrdersSince: function (sinceIso, untilIso) {
       return pdb.later(null, 200).then(function () {
         var db = pdb.read();
         pdb.sweepExpired(db);
@@ -226,8 +226,8 @@
         grace_period_minutes: s.gracePeriodMinutes
       }).then(function (r) { return { gracePeriodMinutes: Number(r.grace_period_minutes) }; }), 'The setting could not be saved.');
     },
-    listAllOrdersSince: function (sinceIso) {
-      return withError(paged('admin-orders', { since: sinceIso, until: new Date().toISOString() })
+    listAllOrdersSince: function (sinceIso, untilIso) {
+      return withError(paged('admin-orders', { since: sinceIso, until: untilIso || new Date().toISOString() })
         .then(function (rows) { return rows.map(fromOrder); }), 'Orders could not be loaded.');
     },
     listStalls: function () {

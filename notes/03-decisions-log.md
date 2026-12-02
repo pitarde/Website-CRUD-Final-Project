@@ -60,3 +60,5 @@ Newest at the bottom. Format: date, decision, reason.
 - **2026-12-02**: **Module 7 connected to Emmanuel's Cycle 7 API** (`notes/api/stall-sales/`). The sales report calls `get-stall-report-orders` through `QuickieAuth`, keeps one `until` boundary while paging, de-duplicates rows, and calculates calendar periods in Asia/Manila. CSV text is protected from spreadsheet formula injection; no QR secrets are exported.
 
 - **2026-12-02**: **Module 8 connected to Emmanuel's Cycle 8 APIs** (administrator API notes). Administrator accounts, account status, settings, stalls, and dashboard orders now use QuickieAuth.callFunction with paginated Edge Function reads; direct table reads and RPC calls were removed from the browser. Dashboard dates use Asia/Manila.
+
+- **2026-12-02**: **Module 9 connected to Emmanuel's Cycle 9 API contract**. Analytics reuses paginated admin-orders and admin-stalls Edge Functions, freezes one as-of timestamp across the query and report, uses Asia/Manila date ranges, and protects exported CSV names from spreadsheet formula injection.

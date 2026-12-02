@@ -8,12 +8,18 @@
   var money = ui.money;
   var esc = ui.esc;
   var $ = function (id) { return document.getElementById(id); };
-  var DAY = 86400000;
+  var DAY = 86400000, PH = 8 * 3600000;
+  var MANILA_TZ = 'Asia/Manila';
+  var manilaDay = new Intl.DateTimeFormat(undefined, { timeZone: MANILA_TZ, weekday: 'short' });
+  var manilaLong = new Intl.DateTimeFormat(undefined, { timeZone: MANILA_TZ, weekday: 'long', month: 'short', day: 'numeric' });
+  var manilaDateTime = new Intl.DateTimeFormat(undefined, { timeZone: MANILA_TZ, dateStyle: 'medium', timeStyle: 'short' });
   var state = { days: 7, orders: null, stalls: [], report: null };
 
-  function startOfDay(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  function manilaParts(d) { var out = {}; new Intl.DateTimeFormat('en-CA', { timeZone: MANILA_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(d)).forEach(function (p) { out[p.type] = p.value; }); return out; }
+  function startOfManilaDay(d) { var p = manilaParts(d); return new Date(Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day)) - PH); }
   function t(iso) { return iso ? new Date(iso).getTime() : NaN; }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function addMoney(a, b) { return Math.round((a + b) * 100) / 100; }
   function change(now, before) {
     if (!before) return { text: 'Nothing in the previous ' + state.days + ' days to compare', cls: '' };
     var pct = ((now - before) / before) * 100;
@@ -32,18 +38,18 @@
     var buyers = Object.keys(perBuyer);
     return {
       placed: placed, done: done,
-      sales: done.reduce(function (s, o) { return s + o.total; }, 0),
+      sales: done.reduce(function (s, o) { return addMoney(s, o.total); }, 0),
       buyers: buyers.length,
       repeat: buyers.filter(function (b) { return perBuyer[b] > 1; }).length
     };
   }
 
-  function build() {
-    var now = Date.now();
-    var today = startOfDay(new Date()).getTime();
+  function build(asOf) {
+    var now = asOf;
+    var today = startOfManilaDay(asOf).getTime();
     var from = today - (state.days - 1) * DAY;
-    var cur = summarize(state.orders, from, now + 1);
-    var prev = summarize(state.orders, from - state.days * DAY, now + 1 - state.days * DAY);
+    var cur = summarize(state.orders, from, now);
+    var prev = summarize(state.orders, from - state.days * DAY, now - state.days * DAY);
 
     var days = [];
     for (var d = from; d <= today; d += DAY) {
@@ -51,9 +57,9 @@
       var sold = cur.done.filter(function (o) { var x = t(o.completedAt); return x >= d && x < d + DAY; });
       var placed = cur.placed.filter(function (o) { var x = t(o.createdAt); return x >= d && x < d + DAY; });
       days.push({
-        label: state.days > 7 ? String(date.getDate()) : date.toLocaleDateString([], { weekday: 'short' }),
-        long: date.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }),
-        sales: sold.reduce(function (s, o) { return s + o.total; }, 0), completed: sold.length, placed: placed.length
+        label: state.days > 7 ? manilaParts(date).day : manilaDay.format(date),
+        long: manilaLong.format(date),
+        sales: sold.reduce(function (s, o) { return addMoney(s, o.total); }, 0), completed: sold.length, placed: placed.length
       });
     }
 
@@ -61,7 +67,7 @@
     state.stalls.forEach(function (s) { byStall[s.id] = { name: s.name, sales: 0, orders: 0, active: s.isActive !== false }; });
     cur.done.forEach(function (o) {
       var s = byStall[o.stallId] || (byStall[o.stallId] = { name: o.stallName || 'Unknown stall', sales: 0, orders: 0, active: false });
-      s.sales += o.total; s.orders += 1;
+      s.sales = addMoney(s.sales, o.total); s.orders += 1;
     });
     var stalls = Object.keys(byStall).map(function (k) { return byStall[k]; })
       .filter(function (s) { return s.active || s.orders; })
@@ -72,7 +78,7 @@
       o.items.forEach(function (l) {
         var key = o.stallId + '|' + l.name;
         var it = byItem[key] || (byItem[key] = { name: l.name, stall: o.stallName, units: 0, sales: 0 });
-        it.units += l.quantity; it.sales += l.quantity * l.unitPrice;
+        it.units += l.quantity; it.sales = addMoney(it.sales, l.quantity * l.unitPrice);
       });
     });
     var items = Object.keys(byItem).map(function (k) { return byItem[k]; })
@@ -84,7 +90,7 @@
   /* ---------- Render ---------- */
 
   function render() {
-    var rep = state.report = build();
+    var rep = state.report = build(state.asOf);
     var cur = rep.cur, prev = rep.prev;
     var label = 'Last ' + state.days + ' days';
     document.querySelectorAll('[data-period-label]').forEach(function (el) { el.textContent = label; });
@@ -143,7 +149,7 @@
       return '<tr><td><span class="rank" aria-hidden="true">' + (n + 1) + '</span>' + esc(i.name) + '<small class="item-stall">' + esc(i.stall) + '</small></td><td>' + i.units + '</td><td>' + money(i.sales) + '</td></tr>';
     }).join('') : '<tr><td colspan="3" class="muted">No items sold in this period.</td></tr>';
 
-    $('last-updated').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    $('last-updated').textContent = manilaDateTime.format(new Date(state.asOf));
     $('export-data').disabled = false;
     $('analytics-status').textContent = label + ': ' + money(cur.sales) + ' in sales from ' + plural(cur.placed.length, 'order', 'orders') + '.';
     $('analytics-status').classList.add('visually-hidden'); // loaded: the cards show it, screen readers still hear it
@@ -172,6 +178,7 @@
 
   function csvCell(v) {
     var s = String(v == null ? '' : v);
+    if (typeof v === 'string' && (/^[\t\r\n]/.test(s) || /^\s*[=+\-@]/.test(s))) s = "'" + s;
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   $('export-data').addEventListener('click', function () {
@@ -180,7 +187,7 @@
     var c = rep.cur;
     var rows = [
       ['Quickie system analytics'],
-      ['Period', 'Last ' + state.days + ' days (' + new Date(rep.from).toLocaleString() + ' to ' + new Date(rep.to).toLocaleString() + ')'],
+      ['Period', 'Last ' + state.days + ' days (' + manilaDateTime.format(new Date(rep.from)) + ' to ' + manilaDateTime.format(new Date(rep.to)) + ')'],
       ['System sales (PHP)', c.sales.toFixed(2)],
       ['Orders placed', c.placed.length],
       ['Completed orders', c.done.length],
@@ -205,8 +212,10 @@
 
   /* ---------- Load: 60 days covers the 30-day period and the one before it ---------- */
 
-  var since = new Date(startOfDay(new Date()).getTime() - 59 * DAY).toISOString();
-  Promise.all([store.listAllOrdersSince(since), store.listStalls()]).then(function (r) {
+  state.asOf = Date.now();
+  var since = new Date(startOfManilaDay(state.asOf).getTime() - 59 * DAY).toISOString();
+  var until = new Date(state.asOf).toISOString();
+  Promise.all([store.listAllOrdersSince(since, until), store.listStalls()]).then(function (r) {
     state.orders = r[0];
     state.stalls = r[1];
     render();
