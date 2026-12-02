@@ -125,75 +125,121 @@
   };
   function db0() { return pdb.read(); }
 
-  /* ---------- Supabase ---------- */
-  // Creating users and resetting passwords need the service role, so they go through an Edge Function
-  // named "admin-accounts" (see notes/02-modules-plan.md, Module 8 contract). Reads and simple updates use RLS for the admin role.
+  /* ---------- Edge Functions ---------- */
 
-  function check(res, message) { if (res.error) throw new AdminError('network', message); return res.data; }
+  function mapError(err, fallback) {
+    if (err instanceof AdminError) return err;
+    var code = err && err.code || 'network';
+    var message = err && err.message;
+    if (code === 'USERNAME_TAKEN') return new AdminError('username', message || 'That username is already taken. Choose another.');
+    if (code === 'STALL_NAME_TAKEN') return new AdminError('stall', message || 'A stall with that name already exists.');
+    if (code === 'PROTECTED_ACCOUNT') return new AdminError(code, message || 'That administrator account cannot be changed.');
+    if (code === 'PASSWORD_RESET_FAILED') return new AdminError(code, message || 'The names were saved, but the password reset was not confirmed. Refresh and try again.');
+    if (code === 'INVALID_GRACE') return new AdminError(code, message || 'Enter a whole number of minutes from 5 to 120.');
+    return new AdminError(code, message || fallback);
+  }
 
-  var supabaseStore = {
-    listAccounts: function () {
-      return auth.getClient().then(function (sb) {
-        return sb.from('profiles').select('id, username, full_name, role, is_active, created_at, stalls(id, name, is_open)').order('created_at', { ascending: false });
-      }).then(function (res) {
-        return check(res, 'Accounts could not be loaded.').map(function (r) {
-          var s = Array.isArray(r.stalls) ? r.stalls[0] : r.stalls;
-          return { id: r.id, username: r.username, fullName: r.full_name, role: r.role, isActive: r.is_active, createdAt: r.created_at, stall: s ? { id: s.id, name: s.name, isOpen: s.is_open } : null };
+  function withError(promise, fallback) { return promise.catch(function (err) { throw mapError(err, fallback); }); }
+
+  function query(endpoint, params) {
+    var qs = Object.keys(params || {}).map(function (key) {
+      return encodeURIComponent(key) + '=' + encodeURIComponent(params[key]);
+    }).join('&');
+    return endpoint + (qs ? '?' + qs : '');
+  }
+
+  function paged(endpoint, params) {
+    var size = 200;
+    var all = [];
+    var seen = Object.create(null);
+    function next(offset) {
+      return auth.callFunction(query(endpoint, Object.assign({}, params || {}, { limit: size, offset: offset })), 'GET')
+        .then(function (rows) {
+          rows = rows || [];
+          rows.forEach(function (row) {
+            if (!row.id || !seen[row.id]) {
+              if (row.id) seen[row.id] = true;
+              all.push(row);
+            }
+          });
+          return rows.length === size ? next(offset + size) : all;
         });
-      });
+    }
+    return next(0);
+  }
+
+  function fromAccount(r) {
+    return {
+      id: r.id, username: r.username, fullName: r.full_name, role: r.role,
+      isActive: r.is_active, createdAt: r.created_at,
+      stall: r.stall ? { id: r.stall.id, name: r.stall.name, isOpen: r.stall.is_open, isActive: r.stall.is_active } : null
+    };
+  }
+
+  function fromOrder(r) {
+    return {
+      id: r.id, number: r.order_number, stallId: r.stall_id, stallName: r.stall_name,
+      buyerUsername: r.buyer_id, status: r.status, paymentMode: r.payment_mode,
+      paymentStatus: r.payment_status, total: Number(r.total), createdAt: r.created_at,
+      completedAt: r.completed_at, voidedAt: r.voided_at, paidAt: r.paid_at,
+      items: (r.items || []).map(function (i) {
+        return { foodItemId: i.food_item_id, name: i.name, quantity: i.quantity, unitPrice: Number(i.unit_price) };
+      })
+    };
+  }
+
+  var adminApi = {
+    listAccounts: function () {
+      return withError(paged('admin-accounts').then(function (rows) { return rows.map(fromAccount); }), 'Accounts could not be loaded.');
     },
     createStallClient: function (input) {
-      return auth.getClient().then(function (sb) {
-        return sb.functions.invoke('admin-accounts', { body: { action: 'create_stall_client', full_name: cleanName(input.fullName), username: String(input.username).trim().toLowerCase(), password: input.password, stall_name: cleanName(input.stallName) } });
-      }).then(function (res) {
-        if (res.error) throw new AdminError('network', (res.data && res.data.message) || 'The account could not be created. The username or stall name may already be taken.');
-        return res.data;
-      });
+      return withError(auth.callFunction('admin-accounts', 'POST', {
+        action: 'create_stall_client', full_name: cleanName(input.fullName),
+        username: String(input.username).trim().toLowerCase(), password: input.password,
+        stall_name: cleanName(input.stallName)
+      }).then(fromAccount), 'The account could not be created.');
     },
     updateAccount: function (id, patch) {
-      return auth.getClient().then(function (sb) {
-        return sb.functions.invoke('admin-accounts', { body: { action: 'update_account', id: id, full_name: patch.fullName, stall_name: patch.stallName, password: patch.password || null } });
-      }).then(function (res) {
-        if (res.error) throw new AdminError('network', 'The account could not be updated.');
-        return res.data;
-      });
+      var names = auth.callFunction('admin-accounts', 'POST', {
+        action: 'update_account', id: id, full_name: cleanName(patch.fullName),
+        stall_name: patch.stallName == null ? null : cleanName(patch.stallName), password: null
+      }).then(fromAccount);
+      if (!patch.password) return withError(names, 'The account could not be updated.');
+      return withError(names.then(function (account) {
+        return auth.callFunction('admin-accounts', 'POST', {
+          action: 'reset_password', id: id, password: patch.password
+        }).then(fromAccount);
+      }), 'The account could not be updated.');
     },
     setActive: function (id, isActive) {
-      return auth.getClient().then(function (sb) {
-        return sb.rpc('admin_set_account_active', { p_profile_id: id, p_active: Boolean(isActive) });
-      }).then(function (res) { check(res, 'The account status could not be changed.'); });
+      return withError(auth.callFunction('admin-accounts', 'POST', {
+        action: 'set_active', id: id, is_active: Boolean(isActive)
+      }).then(fromAccount), 'The account status could not be changed.');
     },
     getSettings: function () {
-      return auth.getClient().then(function (sb) { return sb.from('settings').select('key, value').eq('key', 'grace_period_minutes').single(); })
-        .then(function (res) { var r = check(res, 'Settings could not be loaded.'); return { gracePeriodMinutes: Number(r.value) }; });
+      return withError(auth.callFunction('admin-settings', 'GET').then(function (r) {
+        return { gracePeriodMinutes: Number(r.grace_period_minutes) };
+      }), 'Settings could not be loaded.');
     },
     saveSettings: function (s) {
-      return auth.getClient().then(function (sb) { return sb.from('settings').update({ value: String(s.gracePeriodMinutes) }).eq('key', 'grace_period_minutes'); })
-        .then(function (res) { check(res, 'The setting could not be saved.'); return s; });
+      return withError(auth.callFunction('admin-settings', 'PATCH', {
+        grace_period_minutes: s.gracePeriodMinutes
+      }).then(function (r) { return { gracePeriodMinutes: Number(r.grace_period_minutes) }; }), 'The setting could not be saved.');
     },
     listAllOrdersSince: function (sinceIso) {
-      return auth.getClient().then(function (sb) {
-        return sb.from('orders').select('id, order_number, stall_id, buyer_id, status, payment_mode, payment_status, total, created_at, completed_at, voided_at, stalls(name), order_items(quantity, unit_price, food_items(name))').gte('created_at', sinceIso);
-      }).then(function (res) {
-        return check(res, 'Orders could not be loaded.').map(function (r) {
-          return {
-            id: r.id, number: r.order_number, stallId: r.stall_id, stallName: r.stalls ? r.stalls.name : '', buyerUsername: r.buyer_id,
-            status: r.status, paymentMode: r.payment_mode, paymentStatus: r.payment_status, total: Number(r.total),
-            createdAt: r.created_at, completedAt: r.completed_at, voidedAt: r.voided_at,
-            items: (r.order_items || []).map(function (i) { return { name: i.food_items ? i.food_items.name : 'Item', quantity: i.quantity, unitPrice: Number(i.unit_price) }; })
-          };
-        });
-      });
+      return withError(paged('admin-orders', { since: sinceIso, until: new Date().toISOString() })
+        .then(function (rows) { return rows.map(fromOrder); }), 'Orders could not be loaded.');
     },
     listStalls: function () {
-      return auth.getClient().then(function (sb) { return sb.from('stalls').select('id, name, is_open, is_active, prep_min'); })
-        .then(function (res) { return check(res, 'Stalls could not be loaded.').map(function (r) { return { id: r.id, name: r.name, isOpen: r.is_open, isActive: r.is_active, prepMin: r.prep_min }; }); });
+      return withError(paged('admin-stalls').then(function (rows) {
+        return rows.map(function (r) {
+          return { id: r.id, name: r.name, isOpen: r.is_open, isActive: r.is_active, prepMin: r.prep_min, prepMax: r.prep_max };
+        });
+      }), 'Stalls could not be loaded.');
     }
   };
 
-  // The direct-table code above predates the Edge Functions rule (notes/api/README.md); it is replaced module by module.
-  var store = auth.usesSupabase ? auth.notConnected(Object.assign({}, preview, supabaseStore)) : preview;
-
+  var store = auth.usesSupabase ? adminApi : preview;
   window.QuickieAdminStore = {
     listAccounts: store.listAccounts,
     createStallClient: store.createStallClient,
@@ -207,3 +253,4 @@
     AdminError: AdminError
   };
 })();
+

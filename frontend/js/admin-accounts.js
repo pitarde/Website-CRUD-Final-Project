@@ -121,6 +121,10 @@
 
   var credsDialog = $('creds-dialog');
   wire(credsDialog);
+  credsDialog.addEventListener('close', function () {
+    $('creds-username').textContent = '';
+    $('creds-password').textContent = '';
+  });
   function showCreds(title, text, username, password) {
     $('creds-title').textContent = title;
     $('creds-text').textContent = text;

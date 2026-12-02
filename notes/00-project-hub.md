@@ -63,9 +63,9 @@ Workflow (agreed 2026-11-30):
 | 2026-11-29 | Module 5 front end (`frontend/stall/orders.html`): order queue with tabs, search, Start preparing → Mark ready → Claim (payment check, QR camera scan or claim code, Complete), auto-void countdown with stock returned, details | Done, preview mode |
 | 2026-11-29 | Module 6 front end (`frontend/buyer/orders.html`): active order cards with progress, live updates, QR + claim code, claim countdown, cancel while Ongoing (stock returned), "Pay online instead"; searchable history with details | Done, preview mode |
 | 2026-11-29 | Module 7 front end (`frontend/stall/reports.html`): Today vs. same time yesterday and Last 7 days vs. the 7 before, sales chart, order breakdown, best sellers, CSV export | Done, preview mode |
-| 2026-11-29 | Module 8 front end (`frontend/admin/`): dashboard (today's numbers, 7-day activity, needs attention), Accounts (stall clients and buyers: search, filter, create stall client, edit, reset password, deactivate/reactivate), Settings (grace period 5–120 min) | Done, preview mode |
+| 2026-12-02 | Module 8 front end (frontend/admin/): dashboard, accounts, and grace-period settings connected to the Administrator Edge Functions | Done, needs black-box testing |
 | 2026-11-29 | Module 9 front end (`frontend/admin/analytics.html`): Last 7 / 30 days with comparison, sales and order trend charts, stall activity, buyer activity, top stalls and items, CSV export | Done, preview mode |
-| — | Module 8 back end: `admin-accounts` Edge Function, `admin_set_account_active`, `is_active` on `profiles` and `stalls`, admin RLS, `settings` (see `02-modules-plan.md`, Module 8 contract) | Emman |
+| 2026-12-02 | Module 8 back end: admin-accounts, admin-settings, admin-stalls, and admin-orders Edge Functions | Done (Emman) |
 | — | Before hosting: add a version tag to script and CSS links (for example `app.js?v=2`) so browsers don't keep old cached files | Ken |
 | 2026-11-30 | Module 6 back end: `list-my-orders`, `cancel-order` (`api/tracking/`) | Done (Emman) |
 | 2026-11-30 | Module 6 front end connected: My orders with live status, QR codes, history with Load older orders, safe cancel | Done, needs black-box testing |

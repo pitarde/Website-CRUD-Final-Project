@@ -9,8 +9,13 @@
   var esc = ui.esc;
   var $ = function (id) { return document.getElementById(id); };
   var DAY = 86400000;
+  var MANILA_TZ = 'Asia/Manila';
+  var manilaDate = new Intl.DateTimeFormat(undefined, { timeZone: MANILA_TZ, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  var manilaShort = new Intl.DateTimeFormat(undefined, { timeZone: MANILA_TZ, weekday: 'short' });
+  var manilaLong = new Intl.DateTimeFormat(undefined, { timeZone: MANILA_TZ, weekday: 'long', month: 'short', day: 'numeric' });
 
-  function startOfDay(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  function manilaParts(d) { var out = {}; new Intl.DateTimeFormat('en-CA', { timeZone: MANILA_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(d)).forEach(function (p) { out[p.type] = p.value; }); return out; }
+  function startOfManilaDay(d) { var p = manilaParts(d); return new Date(Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day)) - 8 * 60 * 60 * 1000); }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function change(now, before, label) {
     if (!before) return { text: 'Nothing ' + label + ' to compare', cls: '' };
@@ -20,9 +25,9 @@
 
   var hour = new Date().getHours();
   $('greeting').textContent = (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + ', ' + ui.session.fullName.split(' ')[0];
-  $('date-label').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  $('date-label').textContent = manilaDate.format(new Date());
 
-  var today = startOfDay(new Date());
+  var today = startOfManilaDay(new Date());
   var since = new Date(today - 7 * DAY).toISOString();
 
   Promise.all([store.listAllOrdersSince(since), store.listAccounts(), store.listStalls(), store.getSettings()]).then(function (r) {
@@ -64,8 +69,8 @@
       var dayOrders = orders.filter(function (o) { var x = t(o.createdAt); return x >= dayStart && x < dayStart + DAY; });
       var date = new Date(dayStart);
       buckets.push({
-        label: date.toLocaleDateString([], { weekday: 'short' }),
-        long: date.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }),
+        label: manilaShort.format(date),
+        long: manilaLong.format(date),
         value: dayOrders.length,
         detail: plural(dayOrders.filter(function (o) { return o.status === 'completed'; }).length, 'completed', 'completed')
       });
